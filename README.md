@@ -1,2 +1,76 @@
-# employee-management-portal
-A lightweight employee management portal using vanilla HTML/CSS/JavaScript, Node.js, Express, and CSV storage.
+# Employee Management Portal
+
+A lightweight, responsive employee management application built with HTML, CSS, vanilla JavaScript, Node.js, Express, and CSV storage.
+
+## Features
+
+- Dashboard with employee and department summaries
+- Responsive employee directory
+- Add, view, edit, and delete employee records
+- Search by employee ID, name, or email
+- Department, designation, and status filters
+- Local CSV persistence and optional GitHub CSV persistence
+- Server-authoritative validation and centralized error responses
+
+## Local setup
+
+Requirements: Node.js 18 or newer.
+
+```bash
+npm install
+npm start
+```
+
+Open `http://localhost:3000`.
+
+For development with automatic Node restarts:
+
+```bash
+npm run dev
+```
+
+The default environment uses:
+
+```text
+STORAGE_TYPE=local
+DATA_FILE=data/employees.csv
+```
+
+Copy `.env.example` to `.env` if you need to override environment values. Node.js does not load `.env` automatically; provide variables through your shell or process manager.
+
+## GitHub CSV persistence
+
+Set `STORAGE_TYPE=github` and configure these Render environment variables:
+
+- `GITHUB_TOKEN`: fine-grained or classic GitHub token with contents write access
+- `GITHUB_OWNER`: repository owner
+- `GITHUB_REPO`: repository name
+- `GITHUB_BRANCH`: branch containing the CSV, usually `main`
+- `GITHUB_CSV_PATH`: CSV path, usually `data/employees.csv`
+
+The GitHub implementation reads the latest file SHA before updating, so GitHub rejects stale/conflicting updates rather than silently overwriting a changed file. The user sees a service error and can retry.
+
+## Render deployment
+
+1. Push this repository to GitHub.
+2. In Render, create a **Web Service** from the repository.
+3. Use `npm install` as the build command and `npm start` as the start command.
+4. Select Node 18 or newer.
+5. Add the environment variables above to Render.
+6. Set `STORAGE_TYPE=github` for persistent hosted storage.
+7. In Render, copy the **Deploy Hook** URL.
+8. In GitHub, open **Settings > Secrets and variables > Actions** and add `RENDER_DEPLOY_HOOK_URL`.
+9. Push to `main` or run the **Build and deploy** workflow manually.
+10. Verify `/api/health`, `/api/employees`, and the frontend URL.
+
+`RENDER_DEPLOY_HOOK_URL` is the only GitHub Actions secret used by the workflow. Store the application runtime variables (`STORAGE_TYPE`, `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH`, and `GITHUB_CSV_PATH`) in Render environment settings. GitHub Actions secrets are not available to the running Render application unless the deploy pipeline or Render API explicitly forwards them.
+
+Render provides HTTPS automatically. Its free tier may spin down after inactivity, causing a startup delay on the next request and temporarily delaying the first load.
+
+Do not commit `.env` or GitHub credentials.
+
+## Documentation
+
+- [Application overview](docs/application-overview.md)
+- [Business rules](docs/business-rules.md)
+- [API documentation](docs/api-documentation.md)

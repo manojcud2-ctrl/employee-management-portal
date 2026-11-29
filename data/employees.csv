@@ -1,0 +1,19 @@
+employeeId,firstName,lastName,email,phone,department,designation,dateOfJoining,status
+EMP001,John,Doe,john.doe@example.com,9876543210,Engineering,QA Engineer,2024-01-15,Active
+EMP002,Jane,Smith,jane.smith@example.com,9876543211,Human Resources,HR Manager,2023-05-10,Active
+EMP003,David,Lee,david.lee@example.com,9876543212,Engineering,Software Developer,2025-02-20,Inactive
+EMP004,Emily,Chen,emily.chen@example.com,9876543213,Finance,Financial Analyst,2022-11-08,Active
+EMP005,Michael,Brown,michael.brown@example.com,9876543214,Marketing,Marketing Specialist,2024-04-22,Active
+EMP006,Sophia,Wilson,sophia.wilson@example.com,9876543215,Engineering,Product Engineer,2023-09-14,Active
+EMP007,James,Garcia,james.garcia@example.com,9876543216,Operations,Operations Analyst,2021-07-19,Inactive
+EMP008,Olivia,Martinez,olivia.martinez@example.com,9876543217,Human Resources,HR Specialist,2024-08-05,Active
+EMP009,Daniel,Anderson,daniel.anderson@example.com,9876543218,Sales,Account Executive,2023-03-27,Active
+EMP010,Ava,Thomas,ava.thomas@example.com,9876543219,Finance,Payroll Specialist,2022-10-12,Active
+EMP011,William,Jackson,william.jackson@example.com,9876543220,Engineering,DevOps Engineer,2024-12-01,Active
+EMP012,Isabella,White,isabella.white@example.com,9876543221,Marketing,Content Strategist,2023-06-18,Inactive
+EMP013,Benjamin,Harris,benjamin.harris@example.com,9876543222,Sales,Sales Manager,2021-02-15,Active
+EMP014,Mia,Clark,mia.clark@example.com,9876543223,Operations,Project Coordinator,2025-01-09,Active
+EMP015,Lucas,Lopez,lucas.lopez@example.com,9876543224,Engineering,Frontend Developer,2024-07-30,Active
+EMP016,Amelia,Walker,amelia.walker@example.com,9876543225,Customer Support,Support Lead,2022-12-06,Inactive
+EMP017,Ethan,Hall,ethan.hall@example.com,9876543226,Customer Support,Support Specialist,2024-09-16,Active
+EMP018,Harper,Allen,harper.allen@example.com,9876543227,Legal,Legal Counsel,2023-01-23,Active

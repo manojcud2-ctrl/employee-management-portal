@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17233c">
+  <title>PeopleOps | Employee Management</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">PO</div>
+      <div>
+        <strong>PeopleOps</strong>
+        <span>Employee Portal</span>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard">
+        <span class="nav-icon">⌂</span><span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="employees">
+        <span class="nav-icon">♙</span><span>Employees</span>
+      </button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-button" id="menuButton" aria-label="Toggle navigation">☰</button>
+      <div>
+        <p class="eyebrow" id="eyebrow">Overview</p>
+        <h1 id="pageTitle">Dashboard</h1>
+      </div>
+      <button class="primary-button" id="headerAddButton">＋ Add Employee</button>
+    </header>
+
+    <section id="dashboardView" class="view active">
+      <div class="loading" id="dashboardLoading">Loading dashboard…</div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="card department-card">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">Organization</p>
+            <h2>Employees by department</h2>
+          </div>
+        </div>
+        <div id="departmentChart" class="department-chart"></div>
+      </div>
+    </section>
+
+    <section id="employeesView" class="view">
+      <div class="card directory-card">
+        <div class="directory-toolbar">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Search ID, name or email">
+          </label>
+          <div class="filters">
+            <select id="departmentFilter" aria-label="Filter department"><option value="">All departments</option></select>
+            <select id="designationFilter" aria-label="Filter designation"><option value="">All designations</option></select>
+            <select id="statusFilter" aria-label="Filter status">
+              <option value="">All statuses</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Contact</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>Status</th>
+                <th class="actions-heading">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="employeeTableBody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState" hidden>
+            <div class="empty-icon">♙</div>
+            <h3>No employees found</h3>
+            <p>Try changing your search or filters.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="employeeModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="employeeModalTitle">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="employeeModalEyebrow">Employee record</p>
+          <h2 id="employeeModalTitle">Add Employee</h2>
+        </div>
+        <button class="icon-button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <form id="employeeForm" novalidate>
+        <div class="form-grid">
+          <label>Employee ID<input name="employeeId" placeholder="EMP019" required></label>
+          <label>First Name<input name="firstName" required></label>
+          <label>Last Name<input name="lastName" required></label>
+          <label>Email<input name="email" type="email" placeholder="name@example.com" required></label>
+          <label>Phone<input name="phone" inputmode="numeric" maxlength="10" placeholder="10-digit number" required></label>
+          <label>Department<input name="department" required></label>
+          <label>Designation<input name="designation" required></label>
+          <label>Date of Joining<input name="dateOfJoining" type="date" required></label>
+          <label>Status
+            <select name="status" required>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-error" id="formError" role="alert" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" data-close-modal>Cancel</button>
+          <button type="submit" class="primary-button" id="saveEmployeeButton">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="detailsModal" hidden>
+    <div class="modal details-modal" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Employee details</p>
+          <h2 id="detailsTitle">Employee</h2>
+        </div>
+        <button class="icon-button" data-close-details aria-label="Close">×</button>
+      </div>
+      <div id="detailsContent"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/employee.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
