@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"qase-mcp": {
+			"url": "https://mcp.qase.io/mcp",
+			"type": "http"
+		}
+	}
+}
