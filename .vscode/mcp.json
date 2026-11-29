@@ -1,0 +1,13 @@
+{
+	"servers": {
+		"jira-mcp": {
+			"url": "https://mcp.atlassian.com/v2/mcp",
+			"type": "http"
+		},
+		"github": {
+			"type": "http",
+			"url": "https://api.githubcopilot.com/mcp/insiders"
+		}
+	},
+	"inputs": []
+}
