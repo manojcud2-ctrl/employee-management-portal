@@ -54,14 +54,15 @@ The GitHub implementation reads the latest file SHA before updating, so GitHub r
 
 1. Push this repository to GitHub.
 2. In Render, create a **Web Service** from the repository.
-3. Use `npm install` as the build command and `npm start` as the start command.
-4. Select Node 18 or newer.
-5. Add the environment variables above to Render.
-6. Set `STORAGE_TYPE=github` for persistent hosted storage.
-7. In Render, copy the **Deploy Hook** URL.
-8. In GitHub, open **Settings > Secrets and variables > Actions** and add `RENDER_DEPLOY_HOOK_URL`.
-9. Push to `main` or run the **Build and deploy** workflow manually.
-10. Verify `/api/health`, `/api/employees`, and the frontend URL.
+3. Select **Docker** as the runtime.
+4. Render will use the repository's `Dockerfile`; leave the Docker build and start commands blank.
+5. Set the port to `3000`, unless your Render service supplies `PORT` automatically.
+6. Add the environment variables above to Render.
+7. Set `STORAGE_TYPE=github` for persistent hosted storage.
+8. In Render, copy the **Deploy Hook** URL.
+9. In GitHub, open **Settings > Secrets and variables > Actions** and add `RENDER_DEPLOY_HOOK_URL`.
+10. Push to `main` or run the **Build and deploy** workflow manually.
+11. Verify `/api/health`, `/api/employees`, and the frontend URL.
 
 `RENDER_DEPLOY_HOOK_URL` is the only GitHub Actions secret used by the workflow. Store the application runtime variables (`STORAGE_TYPE`, `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH`, and `GITHUB_CSV_PATH`) in Render environment settings. GitHub Actions secrets are not available to the running Render application unless the deploy pipeline or Render API explicitly forwards them.
 

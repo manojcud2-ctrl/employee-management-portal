@@ -30,6 +30,9 @@ jobs:
             node --check "$file"
           done
 
+      - name: Build Docker image
+        run: docker build --tag employee-management-portal:${{ github.sha }} .
+
       - name: Trigger Render deployment
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
