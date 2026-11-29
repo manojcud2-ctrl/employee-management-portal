@@ -1,5 +1,10 @@
 {
     "airun.settings": {
-        "workspaceId": "fa1391cd-cce5-4bbd-8ddd-89e44761222e"
-    }
+        "workspaceId": "fa1391cd-cce5-4bbd-8ddd-89e4476122e"
+    },
+    "github.copilot.chat.otel.enabled": true,
+    "github.copilot.chat.otel.otlpEndpoint": "https://cloud.langfuse.com/api/public/otel",
+    "github.copilot.chat.otel.exporterType": "otlp-http",
+    "github.copilot.chat.otel.captureContent": false,
+    "github.copilot.chat.otel.maxAttributeSizeChars": 0
 }

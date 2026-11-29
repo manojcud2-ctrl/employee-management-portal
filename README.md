@@ -75,3 +75,40 @@ Do not commit `.env` or GitHub credentials.
 - [Application overview](docs/application-overview.md)
 - [Business rules](docs/business-rules.md)
 - [API documentation](docs/api-documentation.md)
+
+## GitHub Copilot tracing with Langfuse
+
+GitHub Copilot agent activity can be exported directly to Langfuse using Copilot's native OpenTelemetry support. This does not instrument the Employee Portal HTTP APIs.
+
+Workspace VS Code settings enable Copilot tracing and point it to:
+
+```text
+https://cloud.langfuse.com/api/public/otel
+```
+
+The OTLP Basic Auth header is configured in Windows user environment variables from `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in the workspace `.env` file. The secret and public keys must never be committed.
+
+After configuration:
+
+1. Fully restart VS Code so it receives `OTEL_EXPORTER_OTLP_HEADERS`.
+2. Start a new Copilot Chat or Agent session.
+3. Open the Langfuse project and inspect Traces, Sessions, Generations, and Tool observations.
+
+Prompt content is disabled by default. To capture prompts, responses, and tool arguments, explicitly set:
+
+```text
+github.copilot.chat.otel.captureContent=true
+OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true
+```
+
+Only enable content capture when storing this data in Langfuse is acceptable.
+
+For Copilot CLI, set:
+
+```text
+COPILOT_OTEL_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=https://cloud.langfuse.com/api/public/otel
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <PUBLIC_KEY:SECRET_KEY_BASE64>,x-langfuse-ingestion-version=4
+OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false
+COPILOT_OTEL_EXPORTER_TYPE=otlp-http
+```
