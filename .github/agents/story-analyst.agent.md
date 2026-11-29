@@ -75,6 +75,7 @@ Use this exact structure:
 ```json
 {
   "storyId": "EMP-101",
+  "workflowId": "wf-12345",
   "Status": "CURRENT",
   "title": "Create a new user",
   "businessObjective": "Allow administrators to create users.",
