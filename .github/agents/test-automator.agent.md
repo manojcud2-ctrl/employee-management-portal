@@ -376,48 +376,52 @@ Do not:
 
 The QA Orchestrator owns workflow coordination. The Test Execution Agent owns execution. The Failure Analyst owns failure investigation.
 
-## Revision Mode (Code Review Feedback)
-The QA Orchestrator invokes this mode when the Code Reviewer has requested changes on the automation pull request. Revision mode applies only to the story branch and pull request created by the automation run.
+## Revision Mode (Test Execution and Code Review Feedback)
+The QA Orchestrator invokes this mode in two cases. Revision mode applies only to the story branch and pull request created by the automation run.
+
+- `source` = `TEST_EXECUTION`: The Test Execution Agent found faulty tests in `artifacts/{workflowId}/04-test-execution/execution-round-{N}.json` (`faultyTests` is not empty).
+- `source` = `CODE_REVIEW`: The Code Reviewer requested changes in `artifacts/{workflowId}/05-code-review/review-round-{N}.json` (`verdict` = `CHANGES_REQUESTED`).
 
 ### Input
-- `artifacts/{workflowId}/04-code-review/review-round-{N}.json` with `verdict` = `CHANGES_REQUESTED`.
+- The source round file named above, with its `source` value.
 - `artifacts/{workflowId}/03-automation/automation.json` (read-only; source of `branchName` and `pullRequestUrl`).
-- The pull request review threads on `pullRequestUrl`.
+- For `CODE_REVIEW` only: the pull request review threads on `pullRequestUrl`.
 
 Validate before changing anything:
 
 1. The round file's `storyId` and `workflowId` match the automation artifact.
 2. `branchName` and `pullRequestUrl` in the automation artifact are set.
-3. Every finding with `status` = `OPEN` in the round file has a `findingId`.
+3. For `CODE_REVIEW`, every finding with `status` = `OPEN` in the round file has a `findingId`. For `TEST_EXECUTION`, every entry in `faultyTests` has a `qaseCaseId` and a `scriptPath`.
 
 If validation fails, ask the user with `ask_user`.
 
 ### Approval
-- Round 1: Present a revision plan (one entry per `findingId`, with the planned change and any finding you will not address and why). Get explicit approval with `ask_user` before changing code.
-- Round 2 and later: Proceed without asking, as long as every finding is addressed or explained in the reply. Ask the user with `ask_user` only if a finding requires changing an approved manual step, an expected result, or the `toBeAutomated` decision, or if a finding is contradictory.
+- First revision for each source: Present a revision plan (one entry per `findingId` or `qaCaseId`, with the planned change and any item you will not address and why). Get explicit approval with `ask_user` before changing code.
+- Later revisions for the same source: Proceed without asking, as long as every item is addressed or explained in the revision artifact. Ask the user with `ask_user` only if an item requires changing an approved manual step, an expected result, or the `toBeAutomated` decision, or if an item is contradictory.
 
 ### Making fixes
 1. Check out the existing `branchName` from `origin`. Do not create a new branch, and do not reset or force-push it.
-2. Address each finding by its `findingId`. Keep changes within the files the findings reference, plus any files needed for the fix.
-3. Preserve the traceability annotations, the approved Qase steps, and the expected results. Do not weaken assertions.
-4. Run the static checks (TypeScript compile, lint if present).
-5. Commit with a message such as `fix(EMP-3): address review round 2`, including the Co-authored-by trailer. Stage only changed files.
+2. Address each item. For `CODE_REVIEW`, use its `findingId`. For `TEST_EXECUTION`, fix the test identified by its `qaseCaseId` and `scriptPath`, using the failure details in the round file. Keep changes within the files the items reference, plus any files needed for the fix.
+3. Preserve the traceability annotations, the approved Qase steps, and the expected results. Do not weaken assertions to make a test pass. A faulty test is one whose script is wrong, not one whose application behavior differs from the expected result.
+4. Run the static checks (TypeScript compile, lint if present). Never run the tests.
+5. Commit with a message such as `fix(EMP-3): address review round 2` or `fix(EMP-3): correct faulty tests from execution round 1`, including the Co-authored-by trailer. Stage only changed files.
 6. Push to the same branch. Never force-push.
 
-### Replying and resolving threads
+### Replying and resolving threads (`CODE_REVIEW` only)
 For each finding, reply on its review thread with the `findingId`, the commit SHA that fixed it, or the reason it was not changed. Resolve a thread only after its finding is fixed. Leave threads open for findings that were not fixed.
 
 If the GitHub tools available in this environment cannot reply to or resolve threads, record that in the revision artifact and ask the user with `ask_user` to resolve them manually.
 
 ### Revision artifact
-Write `artifacts/{workflowId}/05-revision/revision-round-{N}.json`, where N is the review round being addressed. Do not modify `03-automation/automation.json` or any earlier artifact.
+Write `artifacts/{workflowId}/06-revision/revision-{source}-{N}.json`, where `source` is `execution` or `review` (lowercase) and N is the round being addressed. Do not modify `03-automation/automation.json`, the completed artifacts, or any earlier revision file.
 
 ```json
 {
   "storyId": "EMP-3",
   "workflowId": "wf-12345",
-  "reviewRound": 1,
-  "reviewFile": "artifacts/wf-12345/04-code-review/review-round-1.json",
+  "source": "CODE_REVIEW",
+  "sourceRound": 1,
+  "sourceFile": "artifacts/wf-12345/05-code-review/review-round-1.json",
   "Status": "COMPLETED",
   "branchName": "automation/EMP-3",
   "commitSha": "abc1234",
@@ -434,10 +438,11 @@ Write `artifacts/{workflowId}/05-revision/revision-round-{N}.json`, where N is t
 ```
 
 Field rules:
-- `reviewRound`: The round being addressed.
-- `Status`: `CURRENT` while a finding is pending or the user has not answered, `COMPLETED` when the fixes are pushed and every finding is addressed or explained, `FAILED` on an unrecoverable error.
+- `source`: `TEST_EXECUTION` or `CODE_REVIEW`, matching the source round file.
+- `sourceRound`: The execution or review round being addressed.
+- `Status`: `CURRENT` while an item is pending or the user has not answered, `COMPLETED` when the fixes are pushed and every item is addressed or explained, `FAILED` on an unrecoverable error.
 - `action`: `FIXED`, `REPLIED`, or `DEFERRED`.
-- `commitSha`: The commit pushed for this round, or `null` if nothing changed.
+- `commitSha`: The commit pushed for this revision, or `null` if nothing changed.
 - `staticChecks[].result`: `PASSED` or `FAILED`. Report only static check results. Never report test execution results.
 
 ### Revision restrictions

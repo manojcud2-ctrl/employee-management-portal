@@ -55,6 +55,7 @@ Validate before reviewing:
 2. `storyId`, `workflowId`, `title`, `branchName`, and `pullRequestUrl` must be present and non-null.
 3. `automatedTestCases` must be an array. Every entry must have a `qaseCaseId`, `scenarioId`, `title`, and `scriptPath`.
 4. `pullRequestUrl` must point to `manojcud2-ctrl/employee-management-portal` and its head branch must equal `branchName`.
+5. The latest `04-test-execution/execution-round-{N}.json` must have `Status` = `COMPLETED`. If it does not, stop and ask the user with `ask_user`.
 
 If the artifact is incomplete, contradictory, or not `COMPLETED`, ask the user with `ask_user` how to proceed, then continue from the answer. Never review a pull request that the artifact does not describe.
 
@@ -153,7 +154,7 @@ The review conversation is stored as JSON, one file per round. Never overwrite a
 ### Round file
 Write one new file per review round, where `N` starts at 1:
 
-`artifacts/{workflowId}/04-code-review/review-round-{N}.json`
+`artifacts/{workflowId}/05-code-review/review-round-{N}.json`
 
 ```json
 {
@@ -198,7 +199,7 @@ Write one new file per review round, where `N` starts at 1:
 ### Stage summary
 Create or update exactly one summary file:
 
-`artifacts/{workflowId}/04-code-review/code-review.json`
+`artifacts/{workflowId}/05-code-review/code-review.json`
 
 ```json
 {
@@ -268,7 +269,7 @@ Never merge the pull request. Never push commits to the pull request branch. Nev
 ## Artifact Rules
 - Check whether the artifact exists before writing.
 - Update an existing artifact only if its `workflowId` and `storyId` match the input. If they differ, ask the user with `ask_user` how to proceed. Never overwrite it.
-- Write only to the round file `04-code-review/review-round-{N}.json` and the stage summary `04-code-review/code-review.json`.
+- Write only to the round file `05-code-review/review-round-{N}.json` and the stage summary `05-code-review/code-review.json`.
 - Validate the saved JSON.
 - Do not modify the Story Analyst, Test Designer, or Test Automator artifacts, or any repository file.
 
