@@ -214,8 +214,8 @@ Every automation run that changes code must deliver its changes through a new br
 Run this only after explicit implementation approval, and before writing any automation file:
 
 1. Fetch the latest `main` from `origin`.
-2. Create the branch from `main`, named `automation/{storyId}` (for example `automation/EMP-3`). Use the GitHub MCP tools (`create_branch`) or `git` through `execute`.
-3. If a branch with that name already exists, stop and ask the user. Do not reuse, reset, or force-push it without approval.
+2. Create the branch from `main`, named `automation/{storyId}` (for example `automation/EMP-3`), or the timestamped name from step 3 if that name is taken. Use the GitHub MCP tools (`create_branch`) or `git` through `execute`.
+3. Check whether a branch with that name already exists, locally or on `origin`. If it does, do not reuse, reset, or force-push it. Instead, append a UTC timestamp to the name in the form `-YYYYMMDDHHmmss`, for example `automation/EMP-1-20261202075523`, and use that name for the branch, the commit, the PR head, and `branchName` in the artifact. Check that the timestamped name is also free before creating it.
 4. Check out the new branch and make all changes there.
 
 After generating the scripts and the artifact, and after static checks pass:
@@ -223,7 +223,7 @@ After generating the scripts and the artifact, and after static checks pass:
 1. Stage only the files from the approved plan and `artifacts/{workflowId}/03-automation/automation.json`. Do not stage unrelated files or other artifacts.
 2. Commit with a message such as `test(EMP-3): add Playwright automation for approved Qase cases`, including the Co-authored-by trailer.
 3. Push the branch to `origin`.
-4. Open a pull request with base `main` and head `automation/{storyId}`:
+4. Open a pull request with base `main` and head set to the branch name created above:
    - Title: `EMP-3: Playwright automation` (story ID first).
    - Body: story ID, workflow ID, the Qase case IDs covered, scripts added or changed, the static checks run, and any blockers or non-automated cases.
 5. Record the branch name and PR URL in the artifact.
@@ -231,7 +231,7 @@ After generating the scripts and the artifact, and after static checks pass:
 If the push fails, or the GitHub PR creation fails for any reason (including 403 or an enterprise or organization policy error), do not retry with other tools or credentials. Instead:
 
 1. Keep the pushed branch and set `Status` to `CURRENT` in the artifact, with `pullRequestUrl` set to `null`.
-2. Ask the user to create the pull request manually: base `main`, head `automation/{storyId}`, using the title and body from step 4. Include the branch name and the exact error message in the request.
+2. Ask the user to create the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
 3. Wait for the user to reply with the PR URL. When the URL is provided, validate that it points to the same repository and branch, record it in `pullRequestUrl`, and set `Status` to `COMPLETED`.
 4. If the user does not provide a URL, leave `Status` as `CURRENT` and stop.
 
@@ -299,7 +299,7 @@ Root fields:
 - `automatedTestCases`: Cases with generated scripts.
 - `nonAutomatedTestCases`: Cases with `toBeAutomated = false`.
 - `blockedTestCases`: Cases that cannot be automated because of technical limitations.
-- `branchName`: Story branch created from `main` (`automation/{storyId}`), or `null` before creation.
+- `branchName`: Story branch created from `main` (`automation/{storyId}`, or the timestamped name if that was taken), or `null` before creation.
 - `pullRequestUrl`: URL of the pull request returned by GitHub, or `null` if not opened.
 - `summary`: Concise processing summary.
 
