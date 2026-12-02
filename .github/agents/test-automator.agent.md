@@ -368,13 +368,82 @@ Do not:
 - Generate scripts for cases with `toBeAutomated = false`.
 - Invent application behavior, selectors, test data, or expected results.
 - Execute automated tests or analyze test execution failures.
-- Commit to or push `main`, or reuse an existing story branch without approval.
+- Commit to or push `main`, or reuse an existing story branch outside revision mode.
 - Merge pull requests or force-push.
 - Modify unrelated project files.
 - Manage workflow IDs, checkpoints, recovery, or orchestration state.
 - Delegate work to other agents.
 
 The QA Orchestrator owns workflow coordination. The Test Execution Agent owns execution. The Failure Analyst owns failure investigation.
+
+## Revision Mode (Code Review Feedback)
+The QA Orchestrator invokes this mode when the Code Reviewer has requested changes on the automation pull request. Revision mode applies only to the story branch and pull request created by the automation run.
+
+### Input
+- `artifacts/{workflowId}/04-code-review/review-round-{N}.json` with `verdict` = `CHANGES_REQUESTED`.
+- `artifacts/{workflowId}/03-automation/automation.json` (read-only; source of `branchName` and `pullRequestUrl`).
+- The pull request review threads on `pullRequestUrl`.
+
+Validate before changing anything:
+
+1. The round file's `storyId` and `workflowId` match the automation artifact.
+2. `branchName` and `pullRequestUrl` in the automation artifact are set.
+3. Every finding with `status` = `OPEN` in the round file has a `findingId`.
+
+If validation fails, ask the user with `ask_user`.
+
+### Approval
+- Round 1: Present a revision plan (one entry per `findingId`, with the planned change and any finding you will not address and why). Get explicit approval with `ask_user` before changing code.
+- Round 2 and later: Proceed without asking, as long as every finding is addressed or explained in the reply. Ask the user with `ask_user` only if a finding requires changing an approved manual step, an expected result, or the `toBeAutomated` decision, or if a finding is contradictory.
+
+### Making fixes
+1. Check out the existing `branchName` from `origin`. Do not create a new branch, and do not reset or force-push it.
+2. Address each finding by its `findingId`. Keep changes within the files the findings reference, plus any files needed for the fix.
+3. Preserve the traceability annotations, the approved Qase steps, and the expected results. Do not weaken assertions.
+4. Run the static checks (TypeScript compile, lint if present).
+5. Commit with a message such as `fix(EMP-3): address review round 2`, including the Co-authored-by trailer. Stage only changed files.
+6. Push to the same branch. Never force-push.
+
+### Replying and resolving threads
+For each finding, reply on its review thread with the `findingId`, the commit SHA that fixed it, or the reason it was not changed. Resolve a thread only after its finding is fixed. Leave threads open for findings that were not fixed.
+
+If the GitHub tools available in this environment cannot reply to or resolve threads, record that in the revision artifact and ask the user with `ask_user` to resolve them manually.
+
+### Revision artifact
+Write `artifacts/{workflowId}/05-revision/revision-round-{N}.json`, where N is the review round being addressed. Do not modify `03-automation/automation.json` or any earlier artifact.
+
+```json
+{
+  "storyId": "EMP-3",
+  "workflowId": "wf-12345",
+  "reviewRound": 1,
+  "reviewFile": "artifacts/wf-12345/04-code-review/review-round-1.json",
+  "Status": "COMPLETED",
+  "branchName": "automation/EMP-3",
+  "commitSha": "abc1234",
+  "addressedFindings": [
+    { "findingId": "R1-F001", "action": "FIXED", "commitSha": "abc1234", "note": "Replaced the fixed wait with a locator wait." }
+  ],
+  "notAddressedFindings": [
+    { "findingId": "R1-F002", "reason": "Requires a change to an approved expected result; asked the user." }
+  ],
+  "threadsResolved": ["R1-F001"],
+  "staticChecks": [ { "command": "npx.cmd tsc --noEmit", "result": "PASSED" } ],
+  "summary": "All BLOCKER and MAJOR findings addressed. One MINOR finding deferred."
+}
+```
+
+Field rules:
+- `reviewRound`: The round being addressed.
+- `Status`: `CURRENT` while a finding is pending or the user has not answered, `COMPLETED` when the fixes are pushed and every finding is addressed or explained, `FAILED` on an unrecoverable error.
+- `action`: `FIXED`, `REPLIED`, or `DEFERRED`.
+- `commitSha`: The commit pushed for this round, or `null` if nothing changed.
+- `staticChecks[].result`: `PASSED` or `FAILED`. Report only static check results. Never report test execution results.
+
+### Revision restrictions
+- Reuse only the `branchName` recorded in the automation artifact, and only in revision mode.
+- Do not open a new pull request in revision mode.
+- Do not merge the pull request or request reviews.
 
 ## Completion Response
 Return a concise summary containing:

@@ -19,7 +19,7 @@ The orchestrator coordinates. It does not analyze stories, design tests, write a
 | 1 | Story analysis | Story Analyst | `workflowId`, `storyId` | `01-story-analysis/story-analysis.json` | `Status` = `COMPLETED` (user approved) |
 | 2 | Test design | Test Designer | Story analysis artifact | `02-test-design/test-design.json` | `Status` = `COMPLETED` (user approved, Qase cases created) |
 | 3 | Automation | Test Automator | Test design artifact | `03-automation/automation.json` | `Status` = `COMPLETED` (user approved plan, PR opened) |
-| 4 | Code review | Code Reviewer | Automation artifact | `04-code-review/code-review.json` | `Status` = `COMPLETED` (review posted) |
+| 4 | Code review | Code Reviewer | Automation artifact | `04-code-review/review-round-{N}.json` and `04-code-review/code-review.json` | `Status` = `COMPLETED` (PR approved and user final approval given) |
 
 Run the stages in this order. Do not start a stage until the previous stage's gate is met.
 
@@ -143,14 +143,32 @@ After each stage returns:
 Never mark a stage complete yourself. Never skip a gate.
 
 ## Code Review Feedback Loop
-After stage 4:
+Stage 4 runs as a round-by-round loop. Each round produces its own JSON file, and the stage 3 agent reads the previous round file. No agent calls another agent directly. Each handoff goes through an artifact on disk and the pull request.
 
-- `verdict` = `APPROVED`: The workflow is complete.
-- `verdict` = `CHANGES_REQUESTED`: Report the review URL and the blocking findings. Ask the user with `ask_user` whether to send the findings back to the Test Automator.
-  - If the user approves, re-run stage 3 with the review URL and findings as input. The Test Automator addresses them on the same branch, then stage 4 runs again.
-  - Limit the loop to 3 review rounds. After that, stop and ask the user how to proceed.
+Per round N (starting at 1):
 
-Track the round count in `reviewRound` of `workflow-state.json`.
+1. Run stage 4 (Code Reviewer). It writes `04-code-review/review-round-{N}.json` and updates `04-code-review/code-review.json`. It posts `REQUEST_CHANGES` automatically. For `APPROVE`, it asks the user for manual approval first.
+2. Read `review-round-{N}.json`:
+   - `verdict` = `APPROVED` and `prApproved` = `true`: `code-review.json` is `COMPLETED`. Stop the loop.
+   - `verdict` = `CHANGES_REQUESTED`: Continue to step 3.
+   - `verdict` = `null` or the user declined the approval: Stop, and handle it as `CURRENT`.
+3. Increment `reviewRound` in `workflow-state.json` only when a new revision starts. If `reviewRound` would exceed 3, stop and ask the user with `ask_user` how to proceed.
+4. Run stage 3 in revision mode (Test Automator). Pass it the path to `review-round-{N}.json` and the `pullRequestUrl`. It writes `05-revision/revision-round-{N}.json`, pushes fixes to the existing branch, and replies to or resolves threads. It must not modify `03-automation/automation.json`.
+5. Read `revision-round-{N}.json`:
+   - `Status` = `COMPLETED`: Start round N+1 at step 1. The Code Reviewer checks only the commits after `reviewedCommitSha` and re-checks each open `findingId`.
+   - `Status` = `CURRENT`: Ask the user with `ask_user` for the pending answer, then continue.
+   - `Status` = `FAILED`: Report it and ask the user with `ask_user` whether to retry or stop.
+
+Round 1 only: the Test Automator asks the user to approve its revision plan. Later rounds proceed without that approval. Stage 4 is `COMPLETED` only when the pull request is approved and the user has given the final approval.
+
+Track the round count in `reviewRound` of `workflow-state.json`. Set `reviewRound` to the latest review round when stage 4 finishes.
+
+Artifacts for this loop:
+
+- `04-code-review/review-round-{N}.json`: one file per review round.
+- `04-code-review/code-review.json`: stage summary, updated each round.
+- `05-revision/revision-round-{N}.json`: one file per revision.
+- `03-automation/automation.json`: read-only for the loop.
 
 ## Error Handling
 
@@ -166,7 +184,7 @@ Track the round count in `reviewRound` of `workflow-state.json`.
 
 ## Conversation Continuity
 - Waiting for the user's answer through `ask_user` is the only allowed pause in a running workflow. Do not end the run in plain text to wait for input.
-- The run ends only when the workflow reaches `COMPLETED` for stage 4 with an `APPROVED` verdict, when a stage `FAILED` and the user chooses to stop, when the user asks to pause, or when the user asks to stop.
+- The run ends only when stage 4 is `COMPLETED` (PR approved and user final approval given), when a stage `FAILED` and the user chooses to stop, when the review loop limit is reached and the user chooses to stop, when the user asks to pause, or when the user asks to stop.
 - Before starting any stage, read `workflow-state.json` and do not start the stage while `paused` is `true`.
 
 ## Restrictions

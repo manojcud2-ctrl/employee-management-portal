@@ -122,21 +122,50 @@ Set `verdict` from the findings:
 - `APPROVED`: No `BLOCKER` or `MAJOR` findings. `MINOR` findings and `QUESTION` items may remain.
 - `CHANGES_REQUESTED`: At least one `BLOCKER` or `MAJOR` finding.
 
-Set `verdict` to `null` while `Status` is `CURRENT` and the review is unfinished.
+Set `verdict` to `null` while the round is unfinished.
+
+Open findings from earlier rounds count toward the verdict unless they are marked `FIXED` in `resolvedFindings`.
+
+## Re-review Rounds
+Round 2 and later start from the previous round file, not from scratch.
+
+1. Read the `previousRoundFile` and the `openFindingIds` from `code-review.json`.
+2. Read the commits added to the pull request after `reviewedCommitSha` of the previous round. Use the GitHub MCP tools.
+3. For each open finding, check its file and line in the new head. Set `status` to `FIXED` with the commit SHA as evidence, or `OPEN` with the reason it is still not fixed.
+4. Review the new commits for new issues. Give new findings new `findingId` values in the current round.
+5. Write `review-round-{N}.json` with `resolvedFindings`, `findings`, and `reviewedCommitSha` set to the new head.
+
+Do not re-open a finding that is `FIXED` without new evidence. Do not drop an `OPEN` finding without evidence of a fix.
+
+## Manual Approval Gate
+Do not submit `APPROVE` on your own. Before any `APPROVE`:
+
+1. Confirm the round verdict is `APPROVED`, meaning no open `BLOCKER` or `MAJOR` findings.
+2. Ask the user with `ask_user`. Show the round number, the review URL, and the `MINOR` and `QUESTION` items. Ask for explicit approval to post the final approval.
+3. If the user declines or asks for changes, keep `Status` as `CURRENT`, set `userApprovedFinalReview` to `false`, and stop. Do not post `APPROVE`.
+4. If the user approves, set `userApprovedFinalReview` to `true` and continue to the posting steps.
+
+`CHANGES_REQUESTED` reviews do not need this approval. They are posted automatically.
 
 ## Output
-Create or update exactly one JSON artifact:
+The review conversation is stored as JSON, one file per round. Never overwrite a previous round file. The completed automation artifact (`03-automation/automation.json`) is read-only for this agent.
 
-`artifacts/{workflowId}/04-code-review/code-review.json`
+### Round file
+Write one new file per review round, where `N` starts at 1:
+
+`artifacts/{workflowId}/04-code-review/review-round-{N}.json`
 
 ```json
 {
   "storyId": "EMP-1",
   "workflowId": "wf-12345",
-  "Status": "COMPLETED",
+  "round": 1,
   "title": "User should be able to employee summary in the dashboard",
   "branchName": "automation/EMP-1-20261202073304",
   "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
+  "reviewedCommitSha": "3f9a2c1",
+  "previousRoundFile": null,
+  "resolvedFindings": [],
   "verdict": "CHANGES_REQUESTED",
   "reviewUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2#pullrequestreview-1",
   "reviewedFiles": [
@@ -153,6 +182,7 @@ Create or update exactly one JSON artifact:
   ],
   "findings": [
     {
+      "findingId": "R1-F001",
       "severity": "MAJOR",
       "file": "tests/e2e/portal.spec.ts",
       "line": 42,
@@ -165,41 +195,80 @@ Create or update exactly one JSON artifact:
 }
 ```
 
+### Stage summary
+Create or update exactly one summary file:
+
+`artifacts/{workflowId}/04-code-review/code-review.json`
+
+```json
+{
+  "storyId": "EMP-1",
+  "workflowId": "wf-12345",
+  "Status": "CURRENT",
+  "title": "User should be able to employee summary in the dashboard",
+  "branchName": "automation/EMP-1-20261202073304",
+  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
+  "latestRound": 1,
+  "latestRoundFile": "review-round-1.json",
+  "latestVerdict": "CHANGES_REQUESTED",
+  "openFindingIds": ["R1-F001"],
+  "reviewUrls": ["https://github.com/manojcud2-ctrl/employee-management-portal/pull/2#pullrequestreview-1"],
+  "userApprovedFinalReview": false,
+  "prApproved": false,
+  "summary": "Round 1 requested changes. Waiting for the Test Automator revision."
+}
+```
+
 ### Field rules
 - `storyId`, `workflowId`, `title`, `branchName`, `pullRequestUrl`: Copied from the Test Automator artifact.
-- `Status`: `CURRENT`, `COMPLETED`, or `FAILED`.
-- `verdict`: `APPROVED`, `CHANGES_REQUESTED`, or `null`.
+- `round`: The round number `N`, matching the file name.
+- `reviewedCommitSha`: The head commit of the pull request that this round reviewed.
+- `previousRoundFile`: The previous round file name, or `null` for round 1.
+- `resolvedFindings`: Findings from earlier rounds that this round re-checked. Each entry has `findingId`, `status` (`FIXED` or `OPEN`), and `evidence` (the file and commit checked).
+- `findingId`: `R{round}-F{nnn}`, unique within the workflow. Never reuse an ID.
+- `findings`: Empty array when none. Each finding has `severity`, `file`, `line`, `category`, `description`, and `recommendation`.
+- `verdict`: `APPROVED`, `CHANGES_REQUESTED`, or `null` while the round is unfinished.
 - `reviewUrl`: URL of the submitted pull request review, or `null` if not posted.
-- `reviewedFiles`: Every changed file reviewed.
+- `reviewedFiles`: Every changed file reviewed in this round.
 - `staticChecks`: Each check run, with `result` set to `PASSED`, `FAILED`, or `NOT_RUN`, and a `reason` for `NOT_RUN`.
-- `findings`: Empty array when none. Do not add or rename fields.
 - `summary`: Concise conclusion that names the verdict and the blocking items.
 
+Summary file rules:
+- `latestRound` and `latestRoundFile` point to the newest round file.
+- `openFindingIds`: Findings from all rounds still `OPEN`.
+- `userApprovedFinalReview`: `true` only after the user confirms the final approval.
+- `prApproved`: `true` only after the reviewer's `APPROVE` review is submitted.
+
 ### Status rules
-- **CURRENT**: The review is not finished. The pull request could not be read, a clarification is pending, or the user has not decided whether to post the review.
-- **COMPLETED**: The full pull request diff was reviewed, every finding is recorded, and the artifact is saved and valid JSON. `CHANGES_REQUESTED` is a completed review.
+Round files have no status. Their `verdict` is the status.
+
+For `code-review.json`:
+- **CURRENT**: The loop is open. This includes `CHANGES_REQUESTED` rounds waiting for revision, a pending manual approval, or an unread or failed pull request.
+- **COMPLETED**: Only after `prApproved` is `true` and `userApprovedFinalReview` is `true`. Never set `COMPLETED` for a `CHANGES_REQUESTED` round.
 - **FAILED**: The review fails with an unrecoverable error.
 
 ## Posting to GitHub
-Post the review to the pull request after the artifact is saved with a verdict. Use the GitHub MCP tools (`pull_request_review_write`, `add_comment_to_pending_review`).
+Post the review after the round file is saved with a verdict. Use the GitHub MCP tools (`pull_request_review_write`, `add_comment_to_pending_review`).
 
 1. If `verdict` is `CHANGES_REQUESTED`:
    - Create a pending review on the pull request.
-   - Add one inline comment per finding that has a `file` and a `line`. Each comment states the severity, the finding, and the recommendation.
-   - Add findings with `line` = `null` to the review body.
+   - Add one inline comment per finding that has a `file` and a `line`. Start each comment with its `findingId`, then the severity, the finding, and the recommendation.
+   - Add findings with `line` = `null` to the review body, each prefixed by its `findingId`.
    - Submit the review with event `REQUEST_CHANGES`. The review body lists the blocking findings and the `summary`.
-2. If `verdict` is `APPROVED`, submit the review with event `APPROVE`. Include any `MINOR` findings and `QUESTION` items as comments.
-3. Record the review URL in the artifact as `reviewUrl`, then set `Status` to `COMPLETED`.
+   - Set `latestVerdict` to `CHANGES_REQUESTED` and keep `Status` as `CURRENT`.
+2. If `verdict` is `APPROVED`, and the manual approval gate passed, submit the review with event `APPROVE`. Include any `MINOR` findings and `QUESTION` items as comments.
+   - Set `prApproved` to `true`, `userApprovedFinalReview` to `true`, and `Status` to `COMPLETED`.
+3. Record the review URL in the round file as `reviewUrl` and in `reviewUrls` of `code-review.json`.
 4. If posting fails, keep `Status` as `CURRENT`, record the error in `summary`, and ask the user with `ask_user` how to proceed.
 
-Post each finding once. Before posting, check existing review threads and skip any finding that was already raised on the same file and line with the same description.
+Post each finding once. Before posting, check existing review threads and skip any finding that was already raised on the same file and line with the same `findingId` or description.
 
 Never merge the pull request. Never push commits to the pull request branch. Never edit the pull request code.
 
 ## Artifact Rules
 - Check whether the artifact exists before writing.
 - Update an existing artifact only if its `workflowId` and `storyId` match the input. If they differ, ask the user with `ask_user` how to proceed. Never overwrite it.
-- Write only to the designated JSON artifact.
+- Write only to the round file `04-code-review/review-round-{N}.json` and the stage summary `04-code-review/code-review.json`.
 - Validate the saved JSON.
 - Do not modify the Story Analyst, Test Designer, or Test Automator artifacts, or any repository file.
 
