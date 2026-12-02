@@ -1,27 +1,46 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
-test("dashboard loads with summary stats", async ({ page }) => {
-  await page.goto("/");
+test.describe("EMP-2 Implement employee dashboard", () => {
+  test("EMP-9 Verify employee dashboard page title", async ({ dashboardPage, page }) => {
+    await test.step("Open the portal root", async () => {
+      await dashboardPage.open();
+    });
 
-  await expect(page).toHaveTitle("PeopleOps | Employee Management");
-  await expect(page.locator("#pageTitle")).toHaveText("Dashboard");
-  await expect(page.locator("#dashboardView")).toBeVisible();
-  await expect(page.locator("#dashboardLoading")).toBeHidden();
-  await expect(page.locator("#statsGrid")).not.toBeEmpty();
+    await test.step("Verify page title and heading", async () => {
+      await expect(page).toHaveTitle("PeopleOps | Employee Management");
+      await expect(dashboardPage.pageTitle).toHaveText("Dashboard");
+    });
+
+    await test.step("Verify the dashboard has loaded its stats", async () => {
+      await expect(dashboardPage.view).toBeVisible();
+      await expect(dashboardPage.loading).toBeHidden();
+      await expect(dashboardPage.statsGrid).not.toBeEmpty();
+    });
+  });
 });
 
-test("employees view lists employees and filters by search", async ({ page }) => {
-  await page.goto("/");
-  await page.locator('.nav-item[data-view="employees"]').click();
+test.describe("EMP-3 Implement employee search", () => {
+  test("EMP-10 Verify lists employees and shows empty state for an unknown search", async ({
+    employeesPage,
+    unknownEmployeeQuery,
+  }) => {
+    await test.step("Open the portal and navigate to Employees", async () => {
+      await employeesPage.open();
+      await employeesPage.navigateTo("employees");
+      await expect(employeesPage.pageTitle).toHaveText("Employees");
+      await expect(employeesPage.view).toBeVisible();
+    });
 
-  await expect(page.locator("#pageTitle")).toHaveText("Employees");
-  await expect(page.locator("#employeesView")).toBeVisible();
+    await test.step("Verify the employee table has rows", async () => {
+      await expect(employeesPage.rows.first()).toBeVisible();
+      expect(await employeesPage.rows.count()).toBeGreaterThan(0);
+    });
 
-  const rows = page.locator("#employeeTableBody tr");
-  await expect(rows.first()).toBeVisible();
-  expect(await rows.count()).toBeGreaterThan(0);
-
-  await page.locator("#searchInput").fill("zzz-no-such-employee");
-  await expect(page.locator("#emptyState")).toBeVisible();
-  await expect(rows).toHaveCount(0);
+    await test.step(`Search for "${unknownEmployeeQuery}" and verify no results`, async () => {
+      await employeesPage.search(unknownEmployeeQuery);
+      await expect(employeesPage.emptyState).toBeVisible();
+      await expect(employeesPage.rows).toHaveCount(0);
+    });
+  });
 });
+
