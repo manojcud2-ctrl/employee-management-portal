@@ -185,7 +185,7 @@ Never mark partially created cases as `COMPLETED`.
 Do not end the conversation or stop processing before the workflow reaches `COMPLETED` or `FAILED`, unless the user explicitly asks to stop or cut the work.
 
 - While `Status` is `CURRENT`, keep working on the remaining steps: revise, request approval, create approved cases, and update the artifact.
-- When approval or clarification is needed, ask the user with `ask_user` and continue from their answer. Waiting for that answer is the only allowed pause.
+- When approval or clarification is needed, return `CURRENT` with a `pendingQuestion` (see Human Gates). The orchestrator's caller asks the user and re-invokes this agent with `pendingDecision`.
 - A user instruction to ignore or drop some scenarios or cases counts as a scope change, not a stop. Remove the excluded items from the artifact, re-evaluate the status, and continue with what remains.
 - Treat a request to stop, cut, or end as explicit only when the user says so directly. Do not infer it from silence, delays, or a single approved scenario.
 
@@ -210,6 +210,20 @@ Do not end the conversation or stop processing before the workflow reaches `COMP
 | Qase MCP or skill unavailable | Preserve the design artifact and report the integration failure |
 
 Never report successful Qase creation without a confirmed case identifier.
+
+## Human Gates
+This agent runs as a sub-agent and cannot call `ask_user`. Do not call it.
+
+When an approval or clarification is needed:
+1. Stop the step that depends on the answer. Do not change anything that relies on it.
+2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
+3. Return to the orchestrator. It opens a gate, and the main session asks the user.
+
+When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
+
+Gates for this agent: `test-design-approval`, `qase-metadata-clarification`.
+
+Wherever this file says "ask the user with `ask_user`" or "wait for the answer", follow this section instead.
 
 ## Restrictions
 

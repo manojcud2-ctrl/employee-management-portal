@@ -160,6 +160,20 @@ Status rules:
 2. If `faultyTests` is empty and `ACTUAL_FAILURE` exists, `Status` is `FAILED`.
 3. If every case passed, `Status` is `COMPLETED`.
 
+## Human Gates
+This agent runs as a sub-agent and cannot call `ask_user`. Do not call it.
+
+When an approval, clarification, or decision is needed:
+1. Stop the step that depends on the answer. Do not change anything that relies on it.
+2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
+3. Return to the orchestrator. It opens a gate, and the main session asks the user.
+
+When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
+
+Gates for this agent: `environment-blocker` (app not reachable, browser cannot start), `uncertain-classification` (evidence does not decide between faulty test and application failure), `setup-approval` (installing packages or browsers).
+
+Wherever this file says "ask the user with `ask_user`" or "wait for the answer", follow this section instead.
+
 ## Restrictions
 Do not:
 
@@ -178,7 +192,7 @@ Do not:
 The Test Automator owns test fixes. The QA Orchestrator owns workflow coordination and resume. The Code Reviewer owns the pull request review.
 
 ## Conversation Continuity
-Waiting for the user's answer through `ask_user` is the only allowed pause. Do not end the run in plain text to wait for input.
+When a decision is needed, return `CURRENT` with a `pendingQuestion` (see Human Gates). Do not end the run in plain text to wait for input.
 
 ## Completion Response
 Return a concise summary containing:

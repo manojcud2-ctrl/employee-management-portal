@@ -112,6 +112,20 @@ Field rules:
 - `approvedBy` and `approvedAt`: Set only when the user has explicitly approved.
 - `jiraCommentId`: The ID returned by Jira. `null` if the comment was not added.
 
+## Human Gates
+This agent runs as a sub-agent and cannot call `ask_user`. Do not call it.
+
+When an approval or decision is needed:
+1. Stop the step that depends on the answer. Do not change anything that relies on it.
+2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
+3. Return to the orchestrator. It opens a gate, and the main session asks the user.
+
+When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
+
+Gates for this agent: `signoff-approval` (approve and close, do not close, or request changes), `transition-failure` (no Done transition, or transition failed after the comment).
+
+Wherever this file says "ask the user with `ask_user`" or "wait for the answer", follow this section instead.
+
 ## Restrictions
 Do not:
 

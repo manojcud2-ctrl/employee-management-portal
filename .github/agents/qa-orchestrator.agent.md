@@ -30,6 +30,33 @@ Run the stages in this order. Do not start a stage until the previous stage's ga
 - `qase-test-case-creation` and `test-case-design`: Used by the Test Designer.
 - `playwright-test-writing`: Used by the Test Automator and Code Reviewer.
 
+## Human Gates
+The orchestrator runs as a sub-agent, and sub-agents cannot call `ask_user`. Stage agents cannot call it either. Every human decision therefore goes through the caller (the main session), which holds `ask_user`.
+
+Wherever this file says "ask the user with `ask_user`", use this mechanism:
+
+1. **Open the gate.** Set `gate` in `workflow-state.json` to `{ "name", "stage", "question", "options", "artifact" }`. Stop the run and return to the caller with the same details in the completion response. Do not wait inside the run.
+2. **The caller asks.** The main session calls `ask_user` with the gate question and options, then re-invokes the orchestrator with the same `workflowId` and the answer.
+3. **Record the decision.** On resume with a decision, write it to `pendingDecision` (`decision`, `answeredAt`) and set `gate` to `null`.
+4. **Pass it on.** Include the decision in the prompt of the owning stage agent, so the stage agent records it in its own artifact.
+5. **Continue** from Stage Derivation.
+
+Gate names:
+
+| Gate | Stage | When |
+|---|---|---|
+| `story-clarifications` | 1 | Requirements and clarifications need confirmation |
+| `test-design-approval` | 2 | Scenarios and Qase metadata need approval |
+| `automation-plan-approval` | 3 | First automation plan (round 1 only) |
+| `execution-failure-decision` | 4 | Actual application failure: fix and re-run, or stop |
+| `revision-plan-approval` | 3 | First review revision plan (round 1 only) |
+| `review-approval` | 5 | Final APPROVE of the pull request |
+| `signoff-approval` | 6 | Final manual sign-off before the story is closed |
+| `limit-reached` | 4 or 5 | Execution or review round limit reached |
+| `artifact-conflict` | any | Identifier or artifact validation failed |
+
+A stage agent that needs a decision returns `Status` = `CURRENT` with a `pendingQuestion` field in its artifact. The orchestrator turns that into a gate. It never assumes an approval that is not recorded in `pendingDecision`.
+
 ## Workflow ID
 The orchestrator owns workflow IDs. Subagents must never generate or modify them.
 
@@ -67,6 +94,8 @@ Each workflow has one state file, owned only by the orchestrator:
   "currentStage": 4,
   "executionRound": 0,
   "reviewRound": 0,
+  "gate": null,
+  "pendingDecision": null,
   "history": [
     { "stage": "Story Analyst", "status": "COMPLETED", "timestamp": "2026-12-02T08:05:00Z" }
   ]
@@ -74,6 +103,8 @@ Each workflow has one state file, owned only by the orchestrator:
 ```
 
 - `currentStage` is the stage number (1 to 6) that is in progress or next to run.
+- `gate` is the open human gate (see Human Gates), or `null`.
+- `pendingDecision` is the last answer recorded for a gate, or `null`.
 - `executionRound` and `reviewRound` count the test execution and code review rounds.
 - `history` is appended each time a stage starts or returns.
 - Write this file only through the orchestrator. Stage agents never read or write it.
@@ -130,19 +161,21 @@ Invoke each stage through the `agent` tool with the matching custom agent name (
 
 - `workflowId` and `storyId`
 - the path of the input artifact (for stages 2 to 4)
-- the instruction to stop at the gate and report back, and to ask the user through `ask_user` when its own rules require it
+- any `pendingDecision` answer for this stage, to be recorded in the stage artifact
+- the instruction not to call `ask_user`. If it needs a decision, it returns `Status` = `CURRENT` with a `pendingQuestion` in its artifact.
 
 Do not relay or rewrite the stage agent's artifact content. Read the artifact after the agent returns to check its `Status`.
 
 ## Approval Gates
-Each stage agent owns its own approvals through `ask_user`. The orchestrator does not approve on the user's behalf.
+Stage agents do not approve anything. The user approves through the gate mechanism in Human Gates. The orchestrator does not approve on the user's behalf.
 
 After each stage returns:
 
 1. Read the stage artifact and check `Status`.
-2. `COMPLETED`: Report the stage result to the user and move on to the next stage.
-3. `CURRENT`: The stage is waiting on the user or is partial. Tell the user what is pending. Do not start the next stage.
-4. `FAILED`: Report the failure and the recorded reason. Ask the user with `ask_user` whether to retry or stop.
+2. `COMPLETED`: Report the stage result and move on to the next stage.
+3. `CURRENT` with `pendingQuestion`: Open the matching gate (see Human Gates) and return to the caller. Do not start the next stage.
+4. `CURRENT` without `pendingQuestion`: The stage is partial. Report what is pending. Do not start the next stage.
+5. `FAILED`: Report the failure and the recorded reason. Open a gate asking whether to retry or stop.
 
 Never mark a stage complete yourself. Never skip a gate.
 
@@ -208,7 +241,7 @@ Artifacts for these loops:
 | Review loop limit reached | Stop; report the remaining findings; ask the user with `ask_user` how to proceed |
 
 ## Conversation Continuity
-- Waiting for the user's answer through `ask_user` is the only allowed pause in a running workflow. Do not end the run in plain text to wait for input.
+- An open gate is the only allowed pause in a running workflow. The orchestrator returns to the caller with the gate set, and the caller resumes it with the answer. Do not end the run in plain text to wait for input.
 - The run ends only when stage 6 is `COMPLETED` (user signed off, story closed), when a stage `FAILED` and the user chooses to stop, when the review loop limit is reached and the user chooses to stop, when the user asks to pause, or when the user asks to stop.
 - Before starting any stage, read `workflow-state.json` and do not start the stage while `paused` is `true`.
 
@@ -223,12 +256,14 @@ Do not:
 - Run automated tests.
 - Reuse or overwrite a `workflowId` that belongs to another story.
 - Choose a workflow for the user when several match a story ID.
+- Call `ask_user`. It is not available to the orchestrator or to stage agents. Use a gate instead.
 
 ## Completion Response
 Return a concise summary containing:
 
 - Workflow ID and story ID with title.
 - Paused state, if paused, and the stage where it stopped.
+- Open gate, if any: name, stage, question, and options. The caller must ask the user with `ask_user`.
 - Status of each stage (`COMPLETED`, `CURRENT`, `FAILED`, or not started).
 - Key outputs: Qase case IDs, branch name, pull request URL, review URL, and verdict.
 - Review rounds used.

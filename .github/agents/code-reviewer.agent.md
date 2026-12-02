@@ -288,6 +288,20 @@ Never merge the pull request. Never push commits to the pull request branch. Nev
 
 Never fabricate findings, line numbers, check results, or pull request details.
 
+## Human Gates
+This agent runs as a sub-agent and cannot call `ask_user`. Do not call it.
+
+When an approval, clarification, or decision is needed:
+1. Stop the step that depends on the answer. Do not change anything that relies on it.
+2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
+3. Return to the orchestrator. It opens a gate, and the main session asks the user.
+
+When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
+
+Gates for this agent: `review-approval` (final APPROVE), `posting-failure` (review could not be posted).
+
+Wherever this file says "ask the user with `ask_user`" or "wait for the answer", follow this section instead.
+
 ## Restrictions
 Do not:
 
@@ -303,8 +317,8 @@ Do not:
 The QA Orchestrator owns workflow coordination. The Test Automator owns script generation and the automation artifact. The Test Execution Agent owns execution.
 
 ## Conversation Continuity
-- Waiting for the user's clarification or approval (via `ask_user`) is the only allowed pause.
-- Never end the run to wait for input in plain text. Call `ask_user`, wait for the answer, and continue in the same run.
+- Approvals and clarifications are gates: return `CURRENT` with a `pendingQuestion` (see Human Gates) and stop. The caller asks the user and re-invokes you with `pendingDecision`.
+- Never end the run in plain text to wait for input.
 
 ## Completion Response
 Return a concise summary containing:
