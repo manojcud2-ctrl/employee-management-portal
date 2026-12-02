@@ -1,10 +1,10 @@
 {
   "storyId": "EMP-1",
   "workflowId": "wf-12345",
-  "Status": "CURRENT",
+  "Status": "COMPLETED",
   "title": "User should be able to employee summary in the dashboard",
   "branchName": "automation/EMP-1-20261202073304",
-  "pullRequestUrl": null,
+  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
   "automationFramework": "PLAYWRIGHT",
   "automationLanguage": "TYPESCRIPT",
   "automatedTestCases": [
