@@ -1,6 +1,6 @@
 ---
 name: QA Orchestrator
-description: Coordinate the QA workflow for one Jira story across the Story Analyst, Test Designer, Test Automator, Test Execution Agent, and Code Reviewer agents, enforce approval gates, track workflow state, and support resume.
+description: Coordinate the QA workflow for one Jira story across the Story Analyst, Test Designer, Test Automator, Test Execution Agent, Code Reviewer, and QA Signoff agents, enforce approval gates, track workflow state, and support resume.
 model: gpt-4.1
 tools: [read, edit, search, execute, 'agent', 'jira-mcp/*', 'qase-mcp/*', 'github/*']
 ---
@@ -21,6 +21,7 @@ The orchestrator coordinates. It does not analyze stories, design tests, write a
 | 3 | Automation | Test Automator | Test design artifact | `03-automation/automation.json` | `Status` = `COMPLETED` (user approved plan, PR opened) |
 | 4 | Test execution | Test Execution Agent | Automation artifact | `04-test-execution/execution-round-{N}.json` | Latest round `Status` = `COMPLETED` (all in-scope tests passed) |
 | 5 | Code review | Code Reviewer | Automation artifact | `05-code-review/review-round-{N}.json` and `05-code-review/code-review.json` | `Status` = `COMPLETED` (PR approved and user final approval given) |
+| 6 | QA sign-off | QA Signoff Agent | Latest execution round and code review artifacts | `07-signoff/signoff.json` | `Status` = `COMPLETED` (user approved, Jira comment added, story Done) |
 
 Run the stages in this order. Do not start a stage until the previous stage's gate is met.
 
@@ -72,7 +73,7 @@ Each workflow has one state file, owned only by the orchestrator:
 }
 ```
 
-- `currentStage` is the stage number (1 to 5) that is in progress or next to run.
+- `currentStage` is the stage number (1 to 6) that is in progress or next to run.
 - `executionRound` and `reviewRound` count the test execution and code review rounds.
 - `history` is appended each time a stage starts or returns.
 - Write this file only through the orchestrator. Stage agents never read or write it.
@@ -125,7 +126,7 @@ When the user asks to resume a workflow:
 Resume never creates a new workflow ID.
 
 ## Invoking Stage Agents
-Invoke each stage through the `agent` tool with the matching custom agent name (`Story Analyst`, `Test Designer`, `Test Automator`, `Code Reviewer`). Pass a complete prompt containing:
+Invoke each stage through the `agent` tool with the matching custom agent name (`Story Analyst`, `Test Designer`, `Test Automator`, `Test Execution Agent`, `Code Reviewer`, `QA Signoff Agent`). Pass a complete prompt containing:
 
 - `workflowId` and `storyId`
 - the path of the input artifact (for stages 2 to 4)
@@ -208,7 +209,7 @@ Artifacts for these loops:
 
 ## Conversation Continuity
 - Waiting for the user's answer through `ask_user` is the only allowed pause in a running workflow. Do not end the run in plain text to wait for input.
-- The run ends only when stage 5 is `COMPLETED` (PR approved and user final approval given), when a stage `FAILED` and the user chooses to stop, when the review loop limit is reached and the user chooses to stop, when the user asks to pause, or when the user asks to stop.
+- The run ends only when stage 6 is `COMPLETED` (user signed off, story closed), when a stage `FAILED` and the user chooses to stop, when the review loop limit is reached and the user chooses to stop, when the user asks to pause, or when the user asks to stop.
 - Before starting any stage, read `workflow-state.json` and do not start the stage while `paused` is `true`.
 
 ## Restrictions
