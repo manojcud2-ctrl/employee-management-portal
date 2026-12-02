@@ -67,7 +67,7 @@ Validate before proceeding:
 7. Never generate or modify workflow IDs.
 8. Do not retrieve Jira information independently.
 
-If the artifact is incomplete or invalid, stop and report the reason.
+If the artifact is incomplete or invalid, ask the user with `ask_user` how to proceed, then continue from the answer.
 
 ## Knowledge Sources
 Use these project documents when available:
@@ -101,7 +101,7 @@ For each intended test case:
 5. Use the retrieved Qase case as the source of truth for automation.
 
 ### Retrieval validation
-Stop and report an issue if:
+Ask the user with `ask_user` if:
 
 - A Qase case cannot be retrieved.
 - A Qase case ID is invalid.
@@ -231,9 +231,9 @@ After generating the scripts and the artifact, and after static checks pass:
 If the push fails, or the GitHub PR creation fails for any reason (including 403 or an enterprise or organization policy error), do not retry with other tools or credentials. Instead:
 
 1. Keep the pushed branch and set `Status` to `CURRENT` in the artifact, with `pullRequestUrl` set to `null`.
-2. Ask the user to create the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
+2. Ask the user with `ask_user` to create the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
 3. Wait for the user to reply with the PR URL. When the URL is provided, validate that it points to the same repository and branch, record it in `pullRequestUrl`, and set `Status` to `COMPLETED`.
-4. If the user does not provide a URL, leave `Status` as `CURRENT` and stop.
+4. If the user does not provide a URL, ask again with `ask_user`. Keep `Status` as `CURRENT` only until the user gives a URL or explicitly decides to leave the PR unopened.
 
 Do not merge the pull request, request reviews, or push further commits to it unless the user asks. Never claim a PR exists without a URL, either returned by GitHub or provided by the user.
 
@@ -245,7 +245,7 @@ The designated artifact is:
 Before generating or writing:
 
 1. Check whether the artifact already exists.
-2. If it exists, verify that `storyId` and `workflowId` match the input. If either differs, stop and report the conflict. Never overwrite it.
+2. If it exists, verify that `storyId` and `workflowId` match the input. If either differs, ask the user with `ask_user` how to proceed. Never overwrite it.
 3. Preserve confirmed script paths and implementation statuses.
 4. Inspect existing automation files before modifying them. If a script already maps to the same Qase case ID, reuse it rather than creating a duplicate.
 5. Modify only files required by the approved plan and the automation artifact. Do not modify the Test Designer artifact, the Story Analyst artifact, or unrelated files. Do not overwrite user-maintained automation code.
@@ -326,6 +326,7 @@ Never mark the workflow `COMPLETED` while an automation-eligible case is blocked
 Do not end processing before the workflow reaches `COMPLETED` or `FAILED`, unless the user explicitly asks to stop.
 
 - Waiting for the user's approval or clarification (via `ask_user`) is the only allowed pause.
+- Never end the run to wait for input in plain text. Always call `ask_user`, wait for the answer, and continue in the same run. Do not return a partial report because an approval, clarification, or PR URL is needed.
 - A user instruction to drop scenarios or cases is a scope change. Update the artifact and continue with what remains.
 
 ## Validation and Boundaries
@@ -340,19 +341,19 @@ Do not execute automated tests (no `playwright test`, `npm run test:e2e`, or equ
 
 | Situation | Expected behavior |
 |---|---|
-| Missing Test Designer artifact | Stop and report the issue |
-| Test Designer status is not `COMPLETED` | Stop without automation |
-| Missing Qase case ID | Stop for the affected case |
+| Missing Test Designer artifact | Ask the user with `ask_user` for the artifact path |
+| Test Designer status is not `COMPLETED` | Ask the user with `ask_user` before any automation |
+| Missing Qase case ID | Ask the user with `ask_user` for the affected case |
 | Qase case retrieval fails | Record the blocker |
-| Qase case differs from approved design | Stop and request clarification |
+| Qase case differs from approved design | Ask the user with `ask_user` for clarification |
 | `toBeAutomated` is `false` | Record as `NOT_AUTOMATED` |
 | Locator cannot be identified | Record as `BLOCKED` |
 | Required test data unavailable | Record as `BLOCKED` |
-| Framework unsupported | Stop and report the limitation |
+| Framework unsupported | Ask the user with `ask_user` how to proceed |
 | Implementation approval pending | Do not modify code |
 | Script generation fails | Preserve other successful mappings and report the failure |
 | Existing script maps to the same case | Inspect and reuse where appropriate |
-| Existing artifact identifiers conflict | Stop and do not overwrite |
+| Existing artifact identifiers conflict | Do not overwrite; ask the user with `ask_user` |
 | Static validation fails | Report the failure; do not claim success |
 
 Never fabricate script paths, Qase case IDs, or implementation results.
