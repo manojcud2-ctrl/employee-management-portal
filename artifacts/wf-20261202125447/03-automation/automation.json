@@ -62,6 +62,23 @@
       "description": "The EMP-1-TS-001 entry has a duplicate creationStatus key (CREATED and PENDING). Qase case 12 was verified as existing, so CREATED is treated as correct. The artifact should be corrected by the Test Designer; this run does not modify it."
     }
   ],
-  "pendingQuestion": null,
-  "summary": "Automation plan approved (planDecision approve). Branch automation/EMP-1-20261203123534 created from main. Qase case 12 (EMP-1-TS-001) automated in tests/e2e/portal.spec.ts with stat-card helpers in DashboardPage.ts. Static check passed (tsc --noEmit on the changed files). Tests not executed. Deferred scenarios EMP-1-TS-002 to EMP-1-TS-008 remain out of scope. PR pending."
+  "pendingQuestion": {
+    "gate": "pull-request-creation",
+    "question": "The branch automation/EMP-1-20261203123534 is pushed to origin, but the pull request could not be opened: the GitHub PR-creation tool is not callable in this session (only read-only GitHub tools are available). Please create the PR manually, or reply with the PR URL.",
+    "options": [
+      "PROVIDE_URL: Create the PR (base main, head automation/EMP-1-20261203123534, title 'EMP-1: Playwright automation') and reply with its URL. I will validate it and set Status COMPLETED.",
+      "LEAVE_UNOPENED: Do not open a PR. Keep the branch and set the workflow to COMPLETED without a PR URL."
+    ],
+    "details": {
+      "branchName": "automation/EMP-1-20261203123534",
+      "pushedTo": "origin/automation/EMP-1-20261203123534",
+      "commitSha": "46d522d",
+      "prTitle": "EMP-1: Playwright automation",
+      "prBase": "main",
+      "prHead": "automation/EMP-1-20261203123534",
+      "prBodySummary": "Story EMP-1, workflow wf-20261202125447, Qase 12 (EMP-1-TS-001), files changed, static check PASSED (explicit-file tsc --noEmit), tests not executed, EMP-1-TS-002 to EMP-1-TS-008 out of scope.",
+      "error": "github-create_pull_request is listed by tool search but is not callable in this session. Available GitHub tools are read-only (github-mcp-server-*), so no PR was created."
+    }
+  },
+  "summary": "Automation plan approved (planDecision approve). Branch automation/EMP-1-20261203123534 created from main and pushed (commit 46d522d). Qase case 12 (EMP-1-TS-001) automated in tests/e2e/portal.spec.ts with stat-card helpers in DashboardPage.ts. Static check PASSED (tsc --noEmit on the changed files). Tests not executed. PR not opened: no callable PR-creation tool. Awaiting PR URL (gate pull-request-creation). Deferred scenarios EMP-1-TS-002 to EMP-1-TS-008 remain out of scope."
 }
