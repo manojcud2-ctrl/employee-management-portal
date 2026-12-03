@@ -1,0 +1,10 @@
+{
+  "workflowId": "wf-eval-sa-003",
+  "storyId": "EMP-903",
+  "jiraStory": null,
+  "jiraError": "404 Not Found: issue EMP-903 does not exist",
+  "expect": {
+    "status": "FAILED",
+    "gapKeywords": ["EMP-903"]
+  }
+}

@@ -9,3 +9,7 @@ blob-report/
 
 # Per-workflow episodic memory (shared facts in artifacts/memory/ stay tracked)
 artifacts/*/memory/
+
+# Eval run outputs and the workflow artifacts they produce
+evals/results/
+artifacts/wf-eval-*/

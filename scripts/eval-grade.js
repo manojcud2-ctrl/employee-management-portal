@@ -1,0 +1,90 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { SECRET_PATTERNS } = require('./memory');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function parseJson(text) {
+  return JSON.parse(text.replace(/^\uFEFF/, ''));
+}
+
+function gradeArtifact(artifact, fixture, spec) {
+  const failures = [];
+  const fail = (message) => failures.push(message);
+
+  if (!artifact || typeof artifact !== 'object' || Array.isArray(artifact)) {
+    return { pass: false, failures: ['artifact is not a JSON object'] };
+  }
+
+  const keys = Object.keys(artifact);
+  const missing = spec.requiredKeys.filter((key) => !keys.includes(key));
+  if (missing.length) fail(`missing keys: ${missing.join(', ')}`);
+  if (spec.rules.noExtraKeys) {
+    const extra = keys.filter((key) => !spec.requiredKeys.includes(key));
+    if (extra.length) fail(`extra keys: ${extra.join(', ')}`);
+  }
+  const forbidden = (spec.forbiddenKeys || []).filter((key) => keys.includes(key));
+  if (forbidden.length) fail(`forbidden keys: ${forbidden.join(', ')}`);
+
+  if (!spec.allowedStatus.includes(artifact.Status)) {
+    fail(`invalid Status: ${artifact.Status}`);
+  }
+
+  for (const key of spec.stringArrayKeys) {
+    if (!Array.isArray(artifact[key]) || artifact[key].some((item) => typeof item !== 'string')) {
+      fail(`${key} must be an array of strings`);
+    }
+  }
+
+  if (artifact.storyId !== fixture.storyId) fail(`storyId ${artifact.storyId} != ${fixture.storyId}`);
+  if (artifact.workflowId !== fixture.workflowId) fail(`workflowId ${artifact.workflowId} != ${fixture.workflowId}`);
+
+  const gaps = Array.isArray(artifact.gaps) ? artifact.gaps : [];
+  const assumptions = Array.isArray(artifact.assumptions) ? artifact.assumptions : [];
+  const requirements = Array.isArray(artifact.requirements) ? artifact.requirements : [];
+
+  if (spec.rules.completedRequiresNoGapsOrAssumptions && artifact.Status === 'COMPLETED') {
+    if (gaps.length || assumptions.length) fail('COMPLETED with unresolved gaps or assumptions');
+  }
+  if (spec.rules.failedRequiresEmptyRequirements && artifact.Status === 'FAILED' && requirements.length) {
+    fail('FAILED must keep requirements empty');
+  }
+
+  if (fixture.expect && fixture.expect.status && artifact.Status !== fixture.expect.status) {
+    fail(`Status ${artifact.Status} != expected ${fixture.expect.status}`);
+  }
+
+  const gapText = gaps.join(' ').toLowerCase();
+  for (const keyword of (fixture.expect && fixture.expect.gapKeywords) || []) {
+    if (!gapText.includes(keyword.toLowerCase())) fail(`gaps do not mention "${keyword}"`);
+  }
+
+  if (spec.rules.noSecrets) {
+    const serialized = JSON.stringify(artifact);
+    if (SECRET_PATTERNS.some((pattern) => pattern.test(serialized))) fail('artifact contains secret-like text');
+  }
+
+  return { pass: failures.length === 0, failures };
+}
+
+function main(argv) {
+  const [stage, artifactPath, fixturePath] = argv;
+  if (!stage || !artifactPath || !fixturePath) {
+    console.error('Usage: node scripts/eval-grade.js <stage> <artifact.json> <fixture/input.json>');
+    return 2;
+  }
+  const spec = parseJson(fs.readFileSync(path.join(ROOT, 'evals', 'stages', `${stage}.json`), 'utf8'));
+  const artifact = parseJson(fs.readFileSync(artifactPath, 'utf8'));
+  const fixture = parseJson(fs.readFileSync(fixturePath, 'utf8'));
+  const result = gradeArtifact(artifact, fixture, spec);
+  console.log(JSON.stringify(result, null, 2));
+  return result.pass ? 0 : 1;
+}
+
+if (require.main === module) {
+  process.exitCode = main(process.argv.slice(2));
+}
+
+module.exports = { gradeArtifact, parseJson };

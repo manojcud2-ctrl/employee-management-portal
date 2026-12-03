@@ -1,0 +1,16 @@
+{
+  "workflowId": "wf-eval-sa-002",
+  "storyId": "EMP-902",
+  "jiraStory": {
+    "title": "Improve employee search",
+    "description": "Users should be able to find employees quickly. Search should be fast and handle typos. Results should be sorted sensibly.",
+    "acceptanceCriteria": [
+      "Search returns relevant employees.",
+      "Results load quickly."
+    ]
+  },
+  "expect": {
+    "status": "CURRENT",
+    "gapKeywords": ["fast", "sort"]
+  }
+}

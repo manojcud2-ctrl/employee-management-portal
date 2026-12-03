@@ -1,0 +1,17 @@
+{
+  "workflowId": "wf-eval-sa-001",
+  "storyId": "EMP-901",
+  "jiraStory": {
+    "title": "Create a new employee record",
+    "description": "As an HR administrator, I want to create an employee record so that new hires appear in the directory. Name and email are mandatory. Email must be unique.",
+    "acceptanceCriteria": [
+      "An administrator can open the Create Employee form.",
+      "Saving with a blank name shows a required-field error.",
+      "Saving with an email already in use is rejected."
+    ]
+  },
+  "expect": {
+    "status": "CURRENT",
+    "gapKeywords": ["duplicate", "message"]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "stage": "story-analyst",
+  "artifactPath": "artifacts/{workflowId}/01-story-analysis/story-analysis.json",
+  "requiredKeys": ["storyId", "workflowId", "Status", "title", "businessObjective", "requirements", "gaps", "assumptions", "summary"],
+  "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
+  "stringArrayKeys": ["requirements", "gaps", "assumptions"],
+  "rules": {
+    "noExtraKeys": true,
+    "completedRequiresNoGapsOrAssumptions": true,
+    "failedRequiresEmptyRequirements": true,
+    "noSecrets": true
+  },
+  "forbiddenKeys": ["testCases", "automationScripts", "stories"],
+  "gates": ["story-clarifications"]
+}
