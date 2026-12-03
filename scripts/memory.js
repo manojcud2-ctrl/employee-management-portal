@@ -20,7 +20,7 @@ const FACTS_PATH = path.join(ARTIFACTS_DIR, 'memory', 'facts.json');
 const SCOPES = ['repo', 'env', 'qase', 'jira', 'github', 'playwright', 'workflow'];
 const EPISODE_TYPES = ['decision', 'finding', 'failure', 'assumption'];
 const MAX_TEXT_LENGTH = 300;
-const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = 5;
 // Text matching these patterns must never be stored in memory.
 const SECRET_PATTERNS = [
   /gh[pousr]_[A-Za-z0-9]{20,}/,
@@ -124,7 +124,7 @@ function search({ keywords = '', stage, workflow, limit }) {
     .filter((entry) => terms.length === 0 || entry.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, max);
-  process.stdout.write(`${JSON.stringify(ranked, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(ranked)}\n`);
 }
 
 function addFact({ file }) {

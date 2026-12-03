@@ -24,6 +24,7 @@ node --test scripts/memory.test.js
 - Input files are read as JSON with or without a UTF-8 BOM, so PowerShell `Set-Content -Encoding utf8` works.
 - Candidate files should live outside the repository (for example, in `$env:TEMP`).
 - Retrieval is keyword overlap scoring. There is no semantic search.
+- `search` returns at most 5 results by default (`--limit N` to change) as compact JSON, to keep prompt context small.
 
 ## Flow
 
