@@ -1,0 +1,67 @@
+{
+  "storyId": "EMP-1",
+  "workflowId": "wf-20261202125447",
+  "Status": "CURRENT",
+  "title": "User should be able to employee summary in the dashboard",
+  "branchName": "automation/EMP-1-20261203123534",
+  "pullRequestUrl": null,
+  "automationFramework": "PLAYWRIGHT",
+  "automationLanguage": "TYPESCRIPT",
+  "approval": {
+    "gate": "automation-plan-approval",
+    "planDecision": "approve",
+    "decisionDetail": "Proceed with the plan as proposed, no changes. Precondition 'User is logged in' is not applicable (no login flow in the app). Precondition 'At least one employee exists' is assumed present; no data seeding.",
+    "answeredAt": "2026-12-03T12:46:59+05:30"
+  },
+  "automatedTestCases": [
+    {
+      "qaseCaseId": 12,
+      "scenarioId": "EMP-1-TS-001",
+      "title": "EMP-12 Verify dashboard shows the three summary count labels",
+      "automationStatus": "GENERATED",
+      "scriptPath": "tests/e2e/portal.spec.ts",
+      "automationNotes": [
+        "Describe 'EMP-1 User should be able to employee summary in the dashboard' with test 'EMP-12 Verify dashboard shows the three summary count labels' added to tests/e2e/portal.spec.ts.",
+        "Traceability annotations added: workflowId wf-20261202125447, storyId EMP-1, scenarioId EMP-1-TS-001, qaseCaseId 12.",
+        "Stat-card locators (#statsGrid .stat-card, matched by exact .stat-label text, count in .stat-value) and a label helper added to tests/e2e/pages/DashboardPage.ts.",
+        "CSS-based locators: the frontend has no data-testid or role on the stat cards.",
+        "Assertion for the count is a numeric pattern (/^\\d+$/); no specific counts are asserted.",
+        "Not executed, per the Test Automator scope. Static check only."
+      ]
+    }
+  ],
+  "filesChanged": [
+    "tests/e2e/portal.spec.ts",
+    "tests/e2e/pages/DashboardPage.ts",
+    "artifacts/wf-20261202125447/03-automation/automation.json"
+  ],
+  "staticCheck": {
+    "command": "npx.cmd tsc --noEmit --strict --module esnext --moduleResolution bundler --target es2022 --skipLibCheck tests/e2e/portal.spec.ts tests/e2e/fixtures.ts tests/e2e/pages/DashboardPage.ts tests/e2e/pages/BasePage.ts tests/e2e/pages/EmployeesPage.ts",
+    "result": "PASSED",
+    "note": "The repo has no tsconfig.json and no local typescript package, so plain 'npx.cmd tsc --noEmit' had no project to check (it printed help and exited 1). The check was run with explicit files and options instead. Exit code 0. No lint script exists. Tests were not run."
+  },
+  "nonAutomatedTestCases": [],
+  "blockedTestCases": [],
+  "scope": {
+    "approvedCases": [
+      {
+        "qaseCaseId": 12,
+        "scenarioId": "EMP-1-TS-001",
+        "title": "Verify dashboard shows the three summary count labels",
+        "qaseSuiteId": 3,
+        "qaseSuiteTitle": "Functional UI",
+        "toBeAutomated": true,
+        "verifiedInQase": true
+      }
+    ],
+    "deferredScenarios": ["EMP-1-TS-002 to EMP-1-TS-008 (11 test cases, including sub-cases): not approved, not created in Qase, no scripts, pages, or placeholders"]
+  },
+  "discrepancies": [
+    {
+      "source": "artifacts/wf-20261202125447/02-test-design/test-design.json",
+      "description": "The EMP-1-TS-001 entry has a duplicate creationStatus key (CREATED and PENDING). Qase case 12 was verified as existing, so CREATED is treated as correct. The artifact should be corrected by the Test Designer; this run does not modify it."
+    }
+  ],
+  "pendingQuestion": null,
+  "summary": "Automation plan approved (planDecision approve). Branch automation/EMP-1-20261203123534 created from main. Qase case 12 (EMP-1-TS-001) automated in tests/e2e/portal.spec.ts with stat-card helpers in DashboardPage.ts. Static check passed (tsc --noEmit on the changed files). Tests not executed. Deferred scenarios EMP-1-TS-002 to EMP-1-TS-008 remain out of scope. PR pending."
+}

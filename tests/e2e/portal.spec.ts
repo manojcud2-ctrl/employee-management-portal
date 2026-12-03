@@ -44,3 +44,28 @@ test.describe("EMP-3 Implement employee search", () => {
   });
 });
 
+test.describe("EMP-1 User should be able to employee summary in the dashboard", () => {
+  test("EMP-12 Verify dashboard shows the three summary count labels", async ({ dashboardPage }) => {
+    test.info().annotations.push(
+      { type: "workflowId", description: "wf-20261202125447" },
+      { type: "storyId", description: "EMP-1" },
+      { type: "scenarioId", description: "EMP-1-TS-001" },
+      { type: "qaseCaseId", description: "12" }
+    );
+
+    await test.step("Open the dashboard", async () => {
+      await dashboardPage.open();
+      await expect(dashboardPage.loading).toBeHidden();
+      await expect(dashboardPage.statsGrid).toBeVisible();
+    });
+
+    await test.step("Verify the summary count labels are displayed exactly and each has a numeric count", async () => {
+      const labels = ["Total Employees", "Active Employees", "Inactive Employees"] as const;
+      for (const label of labels) {
+        await expect(dashboardPage.statLabel(label)).toHaveText(label);
+        await expect(dashboardPage.statValue(label)).toHaveText(/^\d+$/);
+      }
+    });
+  });
+});
+
