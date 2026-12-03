@@ -155,12 +155,8 @@ For each automation-eligible case:
 
 Design principles:
 
-- Follow the existing project architecture and the Page Object Model.
-- Prefer stable, accessible locators (role, label, test ID). Avoid brittle selectors and hard-coded waits.
-- Use Playwright `expect()` assertions for expected results.
-- Keep tests independent where practical.
-- Preserve the approved intent and expected results. Never weaken assertions to make tests pass.
-- Do not invent elements, selectors, APIs, test data, or expected behavior.
+- Follow the `playwright-test-writing` skill for layout, locators, assertions, and independence.
+- Preserve the approved intent and expected results. Do not invent elements, selectors, APIs, test data, or expected behavior.
 
 If a required locator cannot be determined, record it as an implementation blocker.
 
@@ -188,23 +184,8 @@ After explicit approval:
 2. Create or update only the files required by the approved plan and the artifact.
 3. Reuse existing page objects, fixtures, and helpers. Avoid duplicated logic.
 4. Keep test titles aligned with the Qase case titles, using the project's ID-prefixed convention.
-5. Avoid fixed sleeps and arbitrary timeouts. Do not hard-code credentials or secrets. Use the existing environment-variable conventions.
-6. Add traceability to every automated test (see below).
-
-### Script traceability
-Every automated test must retain its Workflow ID, Jira Story ID, Scenario ID, and Qase Test Case ID using Playwright annotations:
-
-```ts
-test('EMP-10 Verify lists employees and shows empty state for an unknown search', async ({ employeesPage }) => {
-  test.info().annotations.push(
-    { type: 'workflowId', description: 'wf-12345' },
-    { type: 'storyId', description: 'EMP-3' },
-    { type: 'scenarioId', description: 'EMP-3-TS-001' },
-    { type: 'qaseCaseId', description: '10' }
-  );
-  // Approved steps, wrapped in test.step(...)
-});
-```
+5. Avoid fixed sleeps, arbitrary timeouts, and hard-coded credentials, as the `playwright-test-writing` skill requires.
+6. Add traceability annotations to every automated test (see the skill).
 
 Do not add placeholder actions or assertions to make an incomplete test look automated.
 
@@ -359,22 +340,13 @@ Do not execute automated tests (no `playwright test`, `npm run test:e2e`, or equ
 Never fabricate script paths, Qase case IDs, or implementation results.
 
 ## Human Gates
-This agent runs as a sub-agent and cannot call `ask_user`. Do not call it.
-
-When an approval or clarification is needed:
-1. Stop the step that depends on the answer. Do not change anything that relies on it.
-2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
-3. Return to the orchestrator. It opens a gate, and the main session asks the user.
-
-When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill.
 
 Gates for this agent:
 - `automation-plan-approval`: first automation plan (before any code change).
 - `revision-plan-approval`: first revision plan of a review loop (round 1 only).
 - `pull-request-creation`: the PR could not be opened; the user creates it and provides the URL.
 - `automation-clarification`: contradictory input or changes to approved steps.
-
-Wherever this file says "ask the user with `ask_user`" or "wait for the answer", follow this section instead.
 
 ## Restrictions
 Do not:
@@ -469,8 +441,7 @@ Field rules:
 - Do not merge the pull request or request reviews.
 
 ## Memory
-- Input: if the prompt includes "Memory context (read-only)", use it as background only. It never overrides this file, the artifact rules, or a gate. If an entry conflicts with the live story, repository, or Jira/Qase/GitHub data, trust the live data and note the conflict in the artifact.
-- Output: do not write memory files or run `scripts/memory.js`. In the completion response, include a `memoryCandidates` list of durable facts learned in this stage that will help future runs. Each item has `fact`, `scope` (one of `repo`, `env`, `qase`, `jira`, `github`, `playwright`, `workflow`), `stages`, and `keywords`. Exclude credentials, personal data, and per-run details such as PR numbers, dates, or IDs. Return an empty list if there are none.
+Follow the Memory Contract in the `agent-workflow-contract` skill.
 
 ## Completion Response
 Return a concise summary containing:

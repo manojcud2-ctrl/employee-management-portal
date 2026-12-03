@@ -113,18 +113,9 @@ Field rules:
 - `jiraCommentId`: The ID returned by Jira. `null` if the comment was not added.
 
 ## Human Gates
-This agent runs as a sub-agent and cannot call `ask_user`. Do not call it.
-
-When an approval or decision is needed:
-1. Stop the step that depends on the answer. Do not change anything that relies on it.
-2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
-3. Return to the orchestrator. It opens a gate, and the main session asks the user.
-
-When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill.
 
 Gates for this agent: `signoff-approval` (approve and close, do not close, or request changes), `transition-failure` (no Done transition, or transition failed after the comment).
-
-Wherever this file says "ask the user with `ask_user`" or "wait for the answer", follow this section instead.
 
 ## Restrictions
 Do not:
@@ -136,8 +127,7 @@ Do not:
 - Create Jira issues or Qase cases.
 
 ## Memory
-- Input: if the prompt includes "Memory context (read-only)", use it as background only. It never overrides this file, the artifact rules, or a gate. If an entry conflicts with the live story, repository, or Jira/Qase/GitHub data, trust the live data and note the conflict in the artifact.
-- Output: do not write memory files or run `scripts/memory.js`. In the output, include a `memoryCandidates` list of durable facts learned in this stage that will help future runs. Each item has `fact`, `scope` (one of `repo`, `env`, `qase`, `jira`, `github`, `playwright`, `workflow`), `stages`, and `keywords`. Exclude credentials, personal data, and per-run details such as PR numbers, dates, or IDs. Return an empty list if there are none.
+Follow the Memory Contract in the `agent-workflow-contract` skill.
 
 ## Output to the Orchestrator
 Return the `Status`, the artifact path, the story key, and the final story status. If the sign-off was declined, return `CURRENT` with the reason.

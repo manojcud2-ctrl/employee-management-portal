@@ -14,9 +14,11 @@ description: >-
 
 ## Conventions
 - **Page objects** expose locators as readonly fields and actions as async methods (e.g. `search(text)`). Locators use stable element IDs or `data-*` attributes from `frontend/index.html`. Don't put `expect` calls in page objects.
-- **Traceability**: `test.describe` is the Jira story (`"EMP-2 Implement employee dashboard"`). Each `test` title starts with its test case ID (`"EMP-9 Verify employee dashboard page title"`).
+- **Traceability**: `test.describe` is the Jira story (`"EMP-2 Implement employee dashboard"`). Each `test` title starts with its test case ID (`"EMP-9 Verify employee dashboard page title"`). Also push these annotations inside each automated test, so reports can trace back to the workflow: `test.info().annotations.push({ type: 'workflowId', description: 'wf-12345' }, { type: 'storyId', description: 'EMP-3' }, { type: 'scenarioId', description: 'EMP-3-TS-001' }, { type: 'qaseCaseId', description: '10' })`.
 - **Reporting**: wrap logical phases in `await test.step("...", async () => { ... })` so the HTML report shows them. Put dynamic values in step names.
-- **Assertions**: use web-first `expect(locator)` matchers (`toBeVisible`, `toHaveText`, `toHaveCount`), which auto-wait. Don't use `waitForTimeout` or manual sleeps.
+- **Assertions**: use web-first `expect(locator)` matchers (`toBeVisible`, `toHaveText`, `toHaveCount`), which auto-wait. Don't use `waitForTimeout` or manual sleeps. Never weaken an approved assertion to make a test pass.
+- **Independence**: keep tests independent where practical.
+- **Secrets**: don't hard-code credentials. Use the existing environment-variable conventions.
 - **Navigation**: use relative URLs (`page.goto("/")`); `baseURL` comes from the config.
 - Add a test only for new behavior; keep one test per test case ID.
 
