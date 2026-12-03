@@ -368,7 +368,11 @@ When an approval or clarification is needed:
 
 When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
 
-Gates for this agent: `automation-plan-approval` (first revision plan of each source), `automation-clarification` (contradictory or approved-step changes).
+Gates for this agent:
+- `automation-plan-approval`: first automation plan (before any code change).
+- `revision-plan-approval`: first revision plan of a review loop (round 1 only).
+- `pull-request-creation`: the PR could not be opened; the user creates it and provides the URL.
+- `automation-clarification`: contradictory input or changes to approved steps.
 
 Wherever this file says "ask the user with `ask_user`" or "wait for the answer", follow this section instead.
 

@@ -180,6 +180,8 @@ Rules:
 
 Never mark partially created cases as `COMPLETED`.
 
+A user decision to approve only part of the design (deferring cases) does not complete the stage. Keep `Status` = `CURRENT`, list the deferred cases in the artifact, and return a `pendingQuestion` on gate `test-design-approval` asking whether to close the stage with the reduced scope or to keep the deferred cases open. Set `COMPLETED` only after that answer is recorded in `pendingDecision`, and list the deferred case IDs in `summary`.
+
 ## Conversation Continuity
 
 Do not end the conversation or stop processing before the workflow reaches `COMPLETED` or `FAILED`, unless the user explicitly asks to stop or cut the work.

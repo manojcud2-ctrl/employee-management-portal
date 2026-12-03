@@ -258,9 +258,11 @@ Post the review after the round file is saved with a verdict. Use the GitHub MCP
    - Submit the review with event `REQUEST_CHANGES`. The review body lists the blocking findings and the `summary`.
    - Set `latestVerdict` to `CHANGES_REQUESTED` and keep `Status` as `CURRENT`.
 2. If `verdict` is `APPROVED`, and the manual approval gate passed, submit the review with event `APPROVE`. Include any `MINOR` findings and `QUESTION` items as comments.
-   - Set `prApproved` to `true`, `userApprovedFinalReview` to `true`, and `Status` to `COMPLETED`.
-3. Record the review URL in the round file as `reviewUrl` and in `reviewUrls` of `code-review.json`.
-4. If posting fails, keep `Status` as `CURRENT`, record the error in `summary`, and ask the user with `ask_user` how to proceed.
+   - Set `prApproved` to `true` only after the `APPROVE` review is submitted successfully.
+   - Set `userApprovedFinalReview` to `true` only after the user's final approval is recorded.
+   - Set `Status` to `COMPLETED` only when both flags are `true`.
+3. Record the review URL in the round file as `reviewUrl` and in `reviewUrls` of `code-review.json` only when GitHub returns a URL. Otherwise leave `reviewUrl` as `null`.
+4. If posting fails, keep `prApproved` as `false`, keep `Status` as `CURRENT`, record the error in `summary`, and open the `posting-failure` gate. Do not treat a failed post as a completed review, even if the user chooses to continue. Record that choice in `pendingDecision` and keep `Status` as `CURRENT`.
 
 Post each finding once. Before posting, check existing review threads and skip any finding that was already raised on the same file and line with the same `findingId` or description.
 

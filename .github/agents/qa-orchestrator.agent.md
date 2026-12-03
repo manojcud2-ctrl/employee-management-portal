@@ -48,9 +48,12 @@ Gate names:
 | `story-clarifications` | 1 | Requirements and clarifications need confirmation |
 | `test-design-approval` | 2 | Scenarios and Qase metadata need approval |
 | `automation-plan-approval` | 3 | First automation plan (round 1 only) |
+| `automation-clarification` | 3 | Contradictory input or changes to approved steps |
+| `pull-request-creation` | 3 | The pull request could not be opened; the user creates it and provides the URL |
 | `execution-failure-decision` | 4 | Actual application failure: fix and re-run, or stop |
 | `revision-plan-approval` | 3 | First review revision plan (round 1 only) |
 | `review-approval` | 5 | Final APPROVE of the pull request |
+| `posting-failure` | 5 | The review could not be posted to GitHub |
 | `signoff-approval` | 6 | Final manual sign-off before the story is closed |
 | `limit-reached` | 4 or 5 | Execution or review round limit reached |
 | `artifact-conflict` | any | Identifier or artifact validation failed |
@@ -250,7 +253,7 @@ Do not:
 
 - Analyze stories, design test cases, write automation code, or review code.
 - Retrieve Jira issues or Qase cases directly. Delegate to the owning agent.
-- Edit stage artifacts, repository files, Jira, or Qase. The only file the orchestrator writes is `workflow-state.json`.
+- Edit stage artifacts, repository files, Jira, or Qase. The only file the orchestrator writes is `workflow-state.json`. Do not create stage folders or write `signoff.json` or any other stage artifact.
 - Approve on the user's behalf.
 - Merge pull requests, push commits, or post PR reviews. The Code Reviewer posts reviews.
 - Run automated tests.

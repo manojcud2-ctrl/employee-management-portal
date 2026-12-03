@@ -24,7 +24,7 @@ The QA Orchestrator provides:
 - `artifacts/{workflowId}/06-revision/` (read-only), if it exists.
 
 ## Pre-Checks
-Stop and ask the user with `ask_user` if any check fails. Do not ask for sign-off while a check fails.
+Run every check yourself with the tools before presenting the sign-off summary. Do not rely on values written by other agents or the orchestrator, such as `openJiraBugs`. Stop and ask the user with `ask_user` if any check fails. Do not ask for sign-off while a check fails.
 
 1. `storyId` and `workflowId` match across all input artifacts.
 2. The latest execution round has `Status` = `COMPLETED`, every automated case is `PASSED`, and no case is `NOT_RUN`.
