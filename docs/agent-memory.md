@@ -1,0 +1,33 @@
+# QA Agent Memory
+
+The QA agent workflow (`.github/agents/qa-orchestrator.agent.md` and its sub-agents) keeps memory in two layers:
+
+| Layer | Location | Written by | Purpose |
+|---|---|---|---|
+| Episodic log | `artifacts/{workflowId}/memory/events.jsonl` | Orchestrator, after each stage | Decisions, findings, failures, and assumptions within one workflow |
+| Semantic facts | `artifacts/memory/facts.json` | Orchestrator, only after user approval (`memory-approval` gate) | Durable facts reused across stories |
+
+Working state stays in `artifacts/{workflowId}/workflow-state.json`.
+
+## Commands
+
+Run from the repository root (Node 18+, no dependencies):
+
+```powershell
+node scripts/memory.js search --keywords qase,suite --stage "Test Designer" [--workflow wf-...] [--limit 5]
+node scripts/memory.js add-episode --workflow wf-... --file <candidate.json>
+node scripts/memory.js add-fact --file <candidate.json>
+node --test scripts/memory.test.js
+```
+
+- `add-fact` requires `"approvedBy": "user"` and rejects text that matches secret patterns.
+- Input files are read as JSON with or without a UTF-8 BOM, so PowerShell `Set-Content -Encoding utf8` works.
+- Candidate files should live outside the repository (for example, in `$env:TEMP`).
+- Retrieval is keyword overlap scoring. There is no semantic search.
+
+## Flow
+
+1. Before each stage, the orchestrator runs `search` and passes the results to the sub-agent as read-only context.
+2. Sub-agents never write memory. They return `memoryCandidates` in their completion response.
+3. After each stage, the orchestrator writes episodes for that workflow.
+4. Fact candidates are collected in `artifacts/{workflowId}/memory/pending-facts.json`. The orchestrator asks the user at the `memory-approval` gate and writes only the approved facts with `add-fact`.

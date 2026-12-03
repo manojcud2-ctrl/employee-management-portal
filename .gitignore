@@ -6,3 +6,6 @@ npm-debug.log*
 test-results/
 playwright-report/
 blob-report/
+
+# Per-workflow episodic memory (shared facts in artifacts/memory/ stay tracked)
+artifacts/*/memory/

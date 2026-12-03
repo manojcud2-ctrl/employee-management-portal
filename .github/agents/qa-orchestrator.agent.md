@@ -57,6 +57,7 @@ Gate names:
 | `signoff-approval` | 6 | Final manual sign-off before the story is closed |
 | `limit-reached` | 4 or 5 | Execution or review round limit reached |
 | `artifact-conflict` | any | Identifier or artifact validation failed |
+| `memory-approval` | any | Candidate facts for long-term memory need user approval (see Agent Memory) |
 
 A stage agent that needs a decision returns `Status` = `CURRENT` with a `pendingQuestion` field in its artifact. The orchestrator turns that into a gate. It never assumes an approval that is not recorded in `pendingDecision`.
 
@@ -115,6 +116,66 @@ Each workflow has one state file, owned only by the orchestrator:
 ### Legacy workflows
 If `artifacts/{workflowId}/` exists but has no `workflow-state.json` (for example `wf-12345`), create the file from the artifacts on first use. Derive `storyId` from the artifacts, set `paused` to `false`, set `currentStage` and `history` from the artifact statuses, and set `executionRound` and `reviewRound` to `0`. Do not change any stage artifact while creating the file.
 
+## Agent Memory
+The workflow has two memory stores. Both are accessed only through `scripts/memory.js` (Node, no dependencies). The orchestrator is the only writer.
+
+- **Episodic (this workflow):** `artifacts/{workflowId}/memory/events.jsonl`. Decisions, findings, failures, and assumptions for this run.
+- **Semantic (all stories):** `artifacts/memory/facts.json`. Durable facts about the repository, environment, Qase, Jira, GitHub, and Playwright.
+
+Memory informs the agents. It never overrides a stage's rules, a gate, or an artifact.
+
+### Read before each stage
+Run the search after Stage Derivation and before invoking the stage agent:
+
+```
+node scripts/memory.js search --keywords "<storyId>,<stage keywords>" --stage "<stage name>" --workflow {workflowId} --limit 10
+```
+
+Stage keywords:
+
+| Stage | Keywords |
+|---|---|
+| Story Analyst | `jira, story, acceptance, clarification` |
+| Test Designer | `qase, suite, test, cases, scenario` |
+| Test Automator | `playwright, selector, branch, pull, automation` |
+| Test Execution Agent | `playwright, run, flaky, failure, bug` |
+| Code Reviewer | `review, pull, github, finding, verdict` |
+| QA Signoff Agent | `jira, signoff, bug, close` |
+
+Pass the returned JSON to the stage agent in its prompt as "Memory context (read-only)". Never load the whole store, and never pass more than the 10 returned entries.
+
+### Write after each stage
+After the stage returns, record the outcome in the episodic log:
+
+- A gate answer: type `decision`.
+- A test failure, review finding, or assumption recorded in the stage artifact: type `failure`, `finding`, or `assumption`.
+- The stage summary: type `finding`.
+
+Write each entry from a small JSON file in the OS temp folder (outside the repository). Then delete the file:
+
+```
+node scripts/memory.js add-episode --workflow {workflowId} --file <tmp.json>
+```
+
+The JSON has `stage`, `agent`, `type`, `summary` (under 300 characters, no credentials), and `sourceArtifact`.
+
+### Promote reusable facts (gated)
+A stage agent may return a `memoryCandidates` list in its completion response. Each candidate is a durable fact (for example, a Qase suite name or a Playwright convention) with `scope` and `stages`.
+
+1. Write the candidates to `artifacts/{workflowId}/memory/pending-facts.json`.
+2. If the list is not empty, open the `memory-approval` gate. Name the facts in the gate question. Options: `SAVE_ALL`, `SAVE_SELECTED`, `SKIP`.
+3. On a recorded decision, save only the approved facts. For each one, write the candidate to a temp file (`approvedBy` = `"user"`, `source` = `{ "workflowId", "storyId", "artifact" }`) and run:
+
+```
+node scripts/memory.js add-fact --file <tmp.json>
+```
+
+To replace an outdated fact, add `"supersedes": "<id>"`. Never edit `facts.json` by hand.
+
+4. Delete the pending file and the temp files.
+
+If the script rejects an entry (for example, because it contains a secret), do not store it. Report the rejection in the completion response.
+
 ## Stage Derivation
 The artifacts are the source of truth for stage progress. The state file adds pause and history information.
 
@@ -165,6 +226,7 @@ Invoke each stage through the `agent` tool with the matching custom agent name (
 - `workflowId` and `storyId`
 - the path of the input artifact (for stages 2 to 4)
 - any `pendingDecision` answer for this stage, to be recorded in the stage artifact
+- the "Memory context (read-only)" from the search in Agent Memory, if any
 - the instruction not to call `ask_user`. If it needs a decision, it returns `Status` = `CURRENT` with a `pendingQuestion` in its artifact.
 
 Do not relay or rewrite the stage agent's artifact content. Read the artifact after the agent returns to check its `Status`.
@@ -253,7 +315,8 @@ Do not:
 
 - Analyze stories, design test cases, write automation code, or review code.
 - Retrieve Jira issues or Qase cases directly. Delegate to the owning agent.
-- Edit stage artifacts, repository files, Jira, or Qase. The only file the orchestrator writes is `workflow-state.json`. Do not create stage folders or write `signoff.json` or any other stage artifact.
+- Edit stage artifacts, repository files, Jira, or Qase. The only files the orchestrator writes are `workflow-state.json` and the memory files, which change only through `scripts/memory.js`. Do not create stage folders or write `signoff.json` or any other stage artifact.
+- Save a fact to long-term memory without a recorded `memory-approval` decision, or edit `facts.json` or `events.jsonl` by hand.
 - Approve on the user's behalf.
 - Merge pull requests, push commits, or post PR reviews. The Code Reviewer posts reviews.
 - Run automated tests.
@@ -271,4 +334,5 @@ Return a concise summary containing:
 - Key outputs: Qase case IDs, branch name, pull request URL, review URL, and verdict.
 - Review rounds used.
 - Pending approvals or clarifications, if any.
+- Memory: number of episodic entries written, facts saved or skipped, and any entries the script rejected.
 - Artifact folder path: `artifacts/{workflowId}/`.
