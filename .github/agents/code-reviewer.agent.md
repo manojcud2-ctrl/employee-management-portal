@@ -2,7 +2,7 @@
 name: Code Reviewer
 description: Review the pull request produced by the Test Automator for one story, check the generated Playwright automation against project conventions and the approved Qase cases, and produce a JSON code-review artifact.
 model: gpt-4.1
-tools: [read, edit, search, execute, 'github/*']
+tools: [execute, read, edit, search, 'github/*', 'github-mcp-server/*']
 ---
 
 # Code Reviewer
