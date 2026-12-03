@@ -49,7 +49,6 @@ test.describe("EMP-1 User should be able to employee summary in the dashboard", 
     test.info().annotations.push(
       { type: "workflowId", description: "wf-20261202125447" },
       { type: "storyId", description: "EMP-1" },
-      { type: "scenarioId", description: "EMP-1-TS-001" },
       { type: "qaseCaseId", description: "12" }
     );
 
@@ -62,10 +61,11 @@ test.describe("EMP-1 User should be able to employee summary in the dashboard", 
     await test.step("Verify the summary count labels are displayed exactly and each has a numeric count", async () => {
       const labels = ["Total Employees", "Active Employees", "Inactive Employees"] as const;
       for (const label of labels) {
+        await expect(dashboardPage.statLabel(label)).toBeVisible();
+        await expect(dashboardPage.statValue(label)).toBeVisible();
         await expect(dashboardPage.statLabel(label)).toHaveText(label);
         await expect(dashboardPage.statValue(label)).toHaveText(/^\d+$/);
       }
     });
   });
 });
-
