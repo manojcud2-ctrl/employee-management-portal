@@ -1,0 +1,34 @@
+{
+  "stage": "test-automator-revision",
+  "artifactPath": "artifacts/{workflowId}/06-revision/revision-{source}-{N}.json",
+  "requiredKeys": ["storyId", "workflowId", "source", "sourceRound", "sourceFile", "Status", "branchName", "commitSha", "addressedFindings", "notAddressedFindings", "threadsResolved", "staticChecks", "summary"],
+  "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
+  "allowedSource": ["TEST_EXECUTION", "CODE_REVIEW"],
+  "allowedAction": ["FIXED", "REPLIED", "DEFERRED"],
+  "allowedStaticCheckResult": ["PASSED", "FAILED"],
+  "rules": {
+    "noExtraKeys": true,
+    "neverOverwriteEarlierRevision": true,
+    "staticChecksOnly": true
+  },
+  "gates": ["revision-user-question"],
+  "example": {
+    "storyId": "EMP-3",
+    "workflowId": "wf-12345",
+    "source": "CODE_REVIEW",
+    "sourceRound": 1,
+    "sourceFile": "artifacts/wf-12345/05-code-review/review-round-1.json",
+    "Status": "COMPLETED",
+    "branchName": "automation/EMP-3",
+    "commitSha": "abc1234",
+    "addressedFindings": [
+      { "findingId": "R1-F001", "action": "FIXED", "commitSha": "abc1234", "note": "Replaced the fixed wait with a locator wait." }
+    ],
+    "notAddressedFindings": [
+      { "findingId": "R1-F002", "reason": "Requires a change to an approved expected result; asked the user." }
+    ],
+    "threadsResolved": ["R1-F001"],
+    "staticChecks": [ { "command": "npx.cmd tsc --noEmit", "result": "PASSED" } ],
+    "summary": "All BLOCKER and MAJOR findings addressed. One MINOR finding deferred."
+  }
+}

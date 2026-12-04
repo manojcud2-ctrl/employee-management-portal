@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { gradeArtifact, parseJson } = require('./eval-grade');
+const { gradeArtifact, loadContract, parseJson } = require('./eval-grade');
 
 const ROOT = path.resolve(__dirname, '..');
 const RESULTS_DIR = path.join(ROOT, 'evals', 'results');
@@ -58,7 +58,7 @@ function formatTable(rows) {
 }
 
 function main() {
-  const spec = parseJson(fs.readFileSync(path.join(ROOT, 'evals', 'stages', 'story-analyst.json'), 'utf8'));
+  const spec = loadContract('story-analyst');
   const rows = summarize(RESULTS_DIR, FIXTURES_DIR, spec);
   if (!rows.length) {
     console.log(`No results found under ${path.relative(ROOT, RESULTS_DIR)}.`);

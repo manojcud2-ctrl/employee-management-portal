@@ -2,7 +2,7 @@
 
 Evals check how a workflow agent behaves when the model changes. Each stage has:
 
-- `evals/stages/<stage>.json`: the output contract, taken from the agent file.
+- Contracts: `.github/contracts/<stage>.json` is the output contract for each artifact. The agent file points to it, and the grader reads its `requiredKeys`, `allowedStatus`, and rules.
 - `evals/fixtures/<case-id>/input.json`: a Jira input and the expected outcome.
 - `evals/rubrics/<stage>.md`: the LLM-judge rubric for quality.
 - `scripts/eval-grade.js`: the deterministic grader. It checks schema, Status rules, expected Status and gap keywords, and secrets.
@@ -32,8 +32,23 @@ This grades every saved artifact under `evals/results/` and prints one row per r
 
 `evals/results/` and `artifacts/wf-eval-*/` are gitignored. Fixtures and stage specs are committed.
 
+## Live guardrails
+
+Guardrails are not part of the eval. They run during every live workflow, and the orchestrator calls them after each stage artifact is returned. `scripts/guardrails.js` has two modes:
+
+```powershell
+node scripts/guardrails.js input <text-file>
+node scripts/guardrails.js output <artifact.json> [input.json with jiraStory]
+```
+
+- `input` screens raw Jira, Qase, or repository text for prompt injection, secrets, and PII.
+- `output` screens a stage artifact for secrets, PII, echoed injection, and requirements that do not trace to `jiraStory` (a word-overlap check).
+
+Exit codes: `0` pass, `1` blocked (the findings are printed as JSON), `2` usage error.
+
 ## Unit tests
 
 ```powershell
-node --test scripts/eval-grade.test.js
+node --test scripts/eval-grade.test.js scripts/eval-summary.test.js scripts/guardrails.test.js
 ```
+

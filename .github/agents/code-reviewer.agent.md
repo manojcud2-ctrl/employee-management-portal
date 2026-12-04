@@ -156,69 +156,7 @@ Write one new file per review round, where `N` starts at 1:
 
 `artifacts/{workflowId}/05-code-review/review-round-{N}.json`
 
-```json
-{
-  "storyId": "EMP-1",
-  "workflowId": "wf-12345",
-  "round": 1,
-  "title": "User should be able to employee summary in the dashboard",
-  "branchName": "automation/EMP-1-20261202073304",
-  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
-  "reviewedCommitSha": "3f9a2c1",
-  "previousRoundFile": null,
-  "resolvedFindings": [],
-  "verdict": "CHANGES_REQUESTED",
-  "reviewUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2#pullrequestreview-1",
-  "reviewedFiles": [
-    "tests/e2e/portal.spec.ts",
-    "tests/e2e/fixtures.ts",
-    "tests/e2e/pages/DashboardPage.ts"
-  ],
-  "staticChecks": [
-    {
-      "command": "npx.cmd tsc --noEmit",
-      "result": "NOT_RUN",
-      "reason": "No tsconfig.json in the repository."
-    }
-  ],
-  "findings": [
-    {
-      "findingId": "R1-F001",
-      "severity": "MAJOR",
-      "file": "tests/e2e/portal.spec.ts",
-      "line": 42,
-      "category": "Waits",
-      "description": "A fixed sleep is used before reading the stat cards.",
-      "recommendation": "Replace the sleep with an expect() assertion that auto-waits for the expected value."
-    }
-  ],
-  "summary": "Automation covers qaseCaseIds 5, 6, 7, 8, and 11. One MAJOR finding requires changes before approval."
-}
-```
-
-### Stage summary
-Create or update exactly one summary file:
-
-`artifacts/{workflowId}/05-code-review/code-review.json`
-
-```json
-{
-  "storyId": "EMP-1",
-  "workflowId": "wf-12345",
-  "Status": "CURRENT",
-  "title": "User should be able to employee summary in the dashboard",
-  "branchName": "automation/EMP-1-20261202073304",
-  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
-  "latestRound": 1,
-  "latestRoundFile": "review-round-1.json",
-  "latestVerdict": "CHANGES_REQUESTED",
-  "openFindingIds": ["R1-F001"],
-  "reviewUrls": ["https://github.com/manojcud2-ctrl/employee-management-portal/pull/2#pullrequestreview-1"],
-  "userApprovedFinalReview": false,
-  "prApproved": false,
-  "summary": "Round 1 requested changes. Waiting for the Test Automator revision."
-}
-```
+The structure is defined by `.github/contracts/code-review-round.json` (`requiredKeys`, `example`).
 
 ### Field rules
 - `storyId`, `workflowId`, `title`, `branchName`, `pullRequestUrl`: Copied from the Test Automator artifact.
@@ -233,6 +171,9 @@ Create or update exactly one summary file:
 - `reviewedFiles`: Every changed file reviewed in this round.
 - `staticChecks`: Each check run, with `result` set to `PASSED`, `FAILED`, or `NOT_RUN`, and a `reason` for `NOT_RUN`.
 - `summary`: Concise conclusion that names the verdict and the blocking items.
+
+### Stage summary
+Create or update exactly one summary file, `artifacts/{workflowId}/05-code-review/code-review.json`. The structure is defined by `.github/contracts/code-review-summary.json` (`requiredKeys`, `example`).
 
 Summary file rules:
 - `latestRound` and `latestRoundFile` point to the newest round file.

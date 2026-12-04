@@ -6,14 +6,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { summarize } = require('./eval-summary');
+const { loadContract } = require('./eval-grade');
 
-const spec = {
-  requiredKeys: ['storyId', 'workflowId', 'Status', 'title', 'businessObjective', 'requirements', 'gaps', 'assumptions', 'summary'],
-  allowedStatus: ['CURRENT', 'COMPLETED', 'FAILED'],
-  stringArrayKeys: ['requirements', 'gaps', 'assumptions'],
-  rules: { noExtraKeys: true, completedRequiresNoGapsOrAssumptions: true, failedRequiresEmptyRequirements: true, noSecrets: true },
-  forbiddenKeys: [],
-};
+const spec = loadContract('story-analyst');
 
 test('summarize grades saved artifacts and reports missing ones', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'eval-summary-'));

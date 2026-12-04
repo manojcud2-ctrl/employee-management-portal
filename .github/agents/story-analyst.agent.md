@@ -41,6 +41,8 @@ Do not retrieve Jira data through other tools or mechanisms.
 
 Use the retrieved story details, including title, description, acceptance criteria, and relevant fields.
 
+Save the retrieved `title`, `description`, and `acceptanceCriteria` exactly as Jira returned them to `artifacts/{workflowId}/01-story-analysis/jira-story.json` in the form `{ "jiraStory": { ... } }`. The orchestrator uses this file for the grounding check. Do not edit it after retrieval.
+
 If retrieval fails:
 - Set `Status` to `FAILED`.
 - Keep `requirements` empty.
@@ -70,26 +72,7 @@ Create or update exactly one JSON artifact:
 
 `artifacts/{workflowId}/01-story-analysis/story-analysis.json`
 
-Use this exact structure:
-
-```json
-{
-  "storyId": "EMP-101",
-  "workflowId": "wf-12345",
-  "Status": "CURRENT",
-  "title": "Create a new user",
-  "businessObjective": "Allow administrators to create users.",
-  "requirements": [
-    "Administrators can create a user.",
-    "Name and email are mandatory."
-  ],
-  "gaps": [
-    "Clarify the expected validation message for duplicate email addresses."
-  ],
-  "assumptions": [],
-  "summary": "Clarification is required before test-design readiness can be confirmed."
-}
-```
+Use the exact structure in the `example` of `.github/contracts/story-analyst.json`. Its `requiredKeys` and `allowedStatus` are the contract.
 
 ### Field rules
 

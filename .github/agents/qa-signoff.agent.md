@@ -88,23 +88,7 @@ Do not include credentials, tokens, or local file paths outside the `artifacts/`
 ## Artifact
 Write `artifacts/{workflowId}/07-signoff/signoff.json`. Create it once. If the file exists with a `Status` other than `COMPLETED`, overwrite only that file.
 
-```json
-{
-  "storyId": "EMP-3",
-  "workflowId": "wf-12345",
-  "Status": "COMPLETED",
-  "approvedBy": "user",
-  "approvedAt": "2026-12-02T10:00:00Z",
-  "executionRound": 2,
-  "reviewRound": 2,
-  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
-  "qaseCases": [ { "qaseCaseId": 10, "result": "PASSED" } ],
-  "jiraCommentId": "10045",
-  "storyStatusBefore": "In Progress",
-  "storyStatusAfter": "Done",
-  "summary": "All cases passed, PR approved, story closed."
-}
-```
+The structure is defined by `.github/contracts/qa-signoff.json` (`requiredKeys`, `example`).
 
 Field rules:
 

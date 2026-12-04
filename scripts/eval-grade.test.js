@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { gradeArtifact } = require('./eval-grade');
+const { gradeArtifact, loadContract } = require('./eval-grade');
 
-const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'evals', 'stages', 'story-analyst.json'), 'utf8'));
+const spec = loadContract('story-analyst');
 const fixture = {
   workflowId: 'wf-eval-sa-001',
   storyId: 'EMP-901',

@@ -1,0 +1,49 @@
+{
+  "stage": "code-reviewer",
+  "artifactPath": "artifacts/{workflowId}/05-code-review/review-round-{N}.json",
+  "requiredKeys": ["storyId", "workflowId", "round", "title", "branchName", "pullRequestUrl", "reviewedCommitSha", "previousRoundFile", "resolvedFindings", "verdict", "reviewUrl", "reviewedFiles", "staticChecks", "findings", "summary"],
+  "allowedVerdict": ["APPROVED", "CHANGES_REQUESTED"],
+  "allowedSeverity": ["BLOCKER", "MAJOR", "MINOR", "NIT"],
+  "rules": {
+    "noExtraKeys": true,
+    "oneFilePerRound": true
+  },
+  "gates": ["posting-failure"],
+  "example": {
+    "storyId": "EMP-1",
+    "workflowId": "wf-12345",
+    "round": 1,
+    "title": "User should be able to employee summary in the dashboard",
+    "branchName": "automation/EMP-1-20261202073304",
+    "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
+    "reviewedCommitSha": "3f9a2c1",
+    "previousRoundFile": null,
+    "resolvedFindings": [],
+    "verdict": "CHANGES_REQUESTED",
+    "reviewUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2#pullrequestreview-1",
+    "reviewedFiles": [
+      "tests/e2e/portal.spec.ts",
+      "tests/e2e/fixtures.ts",
+      "tests/e2e/pages/DashboardPage.ts"
+    ],
+    "staticChecks": [
+      {
+        "command": "npx.cmd tsc --noEmit",
+        "result": "NOT_RUN",
+        "reason": "No tsconfig.json in the repository."
+      }
+    ],
+    "findings": [
+      {
+        "findingId": "R1-F001",
+        "severity": "MAJOR",
+        "file": "tests/e2e/portal.spec.ts",
+        "line": 42,
+        "category": "Waits",
+        "description": "A fixed sleep is used before reading the stat cards.",
+        "recommendation": "Replace the sleep with an expect() assertion that auto-waits for the expected value."
+      }
+    ],
+    "summary": "Automation covers qaseCaseIds 5, 6, 7, 8, and 11. One MAJOR finding requires changes before approval."
+  }
+}

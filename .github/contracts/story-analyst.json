@@ -11,5 +11,21 @@
     "noSecrets": true
   },
   "forbiddenKeys": ["testCases", "automationScripts", "stories"],
-  "gates": ["story-clarifications"]
+  "gates": ["story-clarifications"],
+  "example": {
+    "storyId": "EMP-101",
+    "workflowId": "wf-12345",
+    "Status": "CURRENT",
+    "title": "Create a new user",
+    "businessObjective": "Allow administrators to create users.",
+    "requirements": [
+      "Administrators can create a user.",
+      "Name and email are mandatory."
+    ],
+    "gaps": [
+      "Clarify the expected validation message for duplicate email addresses."
+    ],
+    "assumptions": [],
+    "summary": "Clarification is required before test-design readiness can be confirmed."
+  }
 }

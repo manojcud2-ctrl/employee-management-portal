@@ -98,49 +98,9 @@ Write one file per run:
 
 Round `N` starts at 1 and increases with each re-run. Never overwrite an earlier round file.
 
-```json
-{
-  "storyId": "EMP-1",
-  "workflowId": "wf-12345",
-  "executionRound": 1,
-  "scope": "STORY",
-  "branchName": "automation/EMP-1-20261202073304",
-  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
-  "specFiles": ["tests/e2e/employees.spec.ts"],
-  "command": "npx.cmd playwright test tests/e2e/employees.spec.ts --reporter=list,json",
-  "reportPath": "artifacts/wf-12345/04-test-execution/playwright-results-1.json",
-  "Status": "FAILED",
-  "totals": { "total": 3, "passed": 2, "failed": 1, "skipped": 0 },
-  "results": [
-    {
-      "qaseCaseId": 10,
-      "scenarioId": "EMP-1-TS-001",
-      "title": "EMP-10 Verify lists employees and shows empty state for an unknown search",
-      "outcome": "PASSED",
-      "classification": null,
-      "bugKey": null,
-      "errorExcerpt": null
-    },
-    {
-      "qaseCaseId": 12,
-      "scenarioId": "EMP-1-TS-002",
-      "title": "EMP-12 Verify the employee count updates after delete",
-      "outcome": "FAILED",
-      "classification": "ACTUAL_FAILURE",
-      "bugKey": "EMP-45",
-      "bugUrl": "https://example.atlassian.net/browse/EMP-45",
-      "errorExcerpt": "Expected 4 rows, received 5",
-      "reasoning": "Correct locator; the count shown by the application does not drop after delete."
-    }
-  ],
-  "faultyTests": [],
-  "notRunCases": [],
-  "blockers": [],
-  "summary": "1 of 3 tests failed due to an actual application failure. Bug EMP-45 logged."
-}
-```
+The structure is defined by `.github/contracts/test-execution-round.json` (`requiredKeys`, `example`).
 
-### Field rules
+Field rules:
 - `scope`: `STORY` or `FULL`.
 - `specFiles`: The files that were run.
 - `Status`:

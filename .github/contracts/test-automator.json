@@ -1,0 +1,42 @@
+{
+  "stage": "test-automator",
+  "artifactPath": "artifacts/{workflowId}/03-automation/automation.json",
+  "requiredKeys": ["storyId", "workflowId", "Status", "title", "branchName", "pullRequestUrl", "automationFramework", "automationLanguage", "automatedTestCases", "nonAutomatedTestCases", "blockedTestCases", "summary"],
+  "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
+  "allowedAutomationStatus": ["GENERATED", "NOT_AUTOMATED", "BLOCKED"],
+  "rules": {
+    "noExtraKeys": true
+  },
+  "gates": ["automation-plan-approval", "pull-request-url"],
+  "example": {
+    "storyId": "EMP-3",
+    "workflowId": "wf-12345",
+    "Status": "CURRENT",
+    "title": "Implement employee search",
+    "branchName": "automation/EMP-3",
+    "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/1",
+    "automationFramework": "PLAYWRIGHT",
+    "automationLanguage": "TYPESCRIPT",
+    "automatedTestCases": [
+      {
+        "qaseCaseId": 10,
+        "scenarioId": "EMP-3-TS-001",
+        "title": "EMP-10 Verify lists employees and shows empty state for an unknown search",
+        "automationStatus": "GENERATED",
+        "scriptPath": "tests/e2e/portal.spec.ts",
+        "automationNotes": []
+      }
+    ],
+    "nonAutomatedTestCases": [
+      {
+        "qaseCaseId": 11,
+        "scenarioId": "EMP-3-TS-001",
+        "title": "Verify visual presentation",
+        "automationStatus": "NOT_AUTOMATED",
+        "reason": "The approved test design requires manual visual judgment."
+      }
+    ],
+    "blockedTestCases": [],
+    "summary": "Automation scripts generated for eligible approved test cases."
+  }
+}

@@ -122,32 +122,7 @@ Create or update only this artifact:
 
 `artifacts/{workflowId}/02-test-design/test-design.json`
 
-```json
-{
-  "storyId": "EMP-1",
-  "workflowId": "wf-12345",
-  "Status": "CURRENT",
-  "title": "User should be able to view employee summary in the dashboard",
-  "scenarios": [
-    {
-      "scenarioId": "EMP-1-TS-001",
-      "title": "Verify employee summary counts",
-      "description": "Verify the dashboard displays employee counts correctly.",
-      "testCases": [
-        {
-          "qaseCaseId": null,
-          "reviewId": null,
-          "title": "Verify total employee count",
-          "testType": "POSITIVE",
-          "creationStatus": "PENDING"
-        }
-      ]
-    }
-  ],
-  "coverageGaps": [],
-  "summary": "Test scenarios designed; detailed test case and Qase metadata approval is pending."
-}
-```
+The structure is defined by `.github/contracts/test-designer.json` (`requiredKeys`, `example`).
 
 ### Output field rules
 

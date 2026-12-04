@@ -1,0 +1,27 @@
+{
+  "stage": "orchestrator",
+  "artifactPath": "artifacts/{workflowId}/workflow-state.json",
+  "requiredKeys": ["workflowId", "storyId", "createdAt", "updatedAt", "paused", "pausedAt", "pauseReason", "currentStage", "executionRound", "reviewRound", "gate", "pendingDecision", "history"],
+  "rules": {
+    "noExtraKeys": true,
+    "ownedOnlyByOrchestrator": true
+  },
+  "currentStageRange": [1, 6],
+  "example": {
+    "workflowId": "wf-12345",
+    "storyId": "EMP-1",
+    "createdAt": "2026-12-02T08:00:00Z",
+    "updatedAt": "2026-12-02T08:30:00Z",
+    "paused": false,
+    "pausedAt": null,
+    "pauseReason": null,
+    "currentStage": 4,
+    "executionRound": 0,
+    "reviewRound": 0,
+    "gate": null,
+    "pendingDecision": null,
+    "history": [
+      { "stage": "Story Analyst", "status": "COMPLETED", "timestamp": "2026-12-02T08:05:00Z" }
+    ]
+  }
+}

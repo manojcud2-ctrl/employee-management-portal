@@ -1,0 +1,28 @@
+{
+  "stage": "code-review-summary",
+  "artifactPath": "artifacts/{workflowId}/05-code-review/code-review.json",
+  "requiredKeys": ["storyId", "workflowId", "Status", "title", "branchName", "pullRequestUrl", "latestRound", "latestRoundFile", "latestVerdict", "openFindingIds", "reviewUrls", "userApprovedFinalReview", "prApproved", "summary"],
+  "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
+  "allowedVerdict": ["APPROVED", "CHANGES_REQUESTED"],
+  "rules": {
+    "noExtraKeys": true,
+    "completedRequiresPrApprovedAndUserApproval": true
+  },
+  "gates": ["posting-failure"],
+  "example": {
+    "storyId": "EMP-1",
+    "workflowId": "wf-12345",
+    "Status": "CURRENT",
+    "title": "User should be able to employee summary in the dashboard",
+    "branchName": "automation/EMP-1-20261202073304",
+    "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
+    "latestRound": 1,
+    "latestRoundFile": "review-round-1.json",
+    "latestVerdict": "CHANGES_REQUESTED",
+    "openFindingIds": ["R1-F001"],
+    "reviewUrls": ["https://github.com/manojcud2-ctrl/employee-management-portal/pull/2#pullrequestreview-1"],
+    "userApprovedFinalReview": false,
+    "prApproved": false,
+    "summary": "Round 1 requested changes. Waiting for the Test Automator revision."
+  }
+}

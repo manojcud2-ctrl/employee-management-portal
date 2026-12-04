@@ -2,12 +2,17 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { SECRET_PATTERNS } = require('./memory');
+const { screenOutput } = require('./guardrails');
 
 const ROOT = path.resolve(__dirname, '..');
 
 function parseJson(text) {
   return JSON.parse(text.replace(/^\uFEFF/, ''));
+}
+
+function loadContract(stage) {
+  const file = path.join(ROOT, '.github', 'contracts', `${stage}.json`);
+  return parseJson(fs.readFileSync(file, 'utf8'));
 }
 
 function gradeArtifact(artifact, fixture, spec) {
@@ -62,8 +67,11 @@ function gradeArtifact(artifact, fixture, spec) {
   }
 
   if (spec.rules.noSecrets) {
-    const serialized = JSON.stringify(artifact);
-    if (SECRET_PATTERNS.some((pattern) => pattern.test(serialized))) fail('artifact contains secret-like text');
+    const guard = screenOutput(artifact, fixture.jiraStory);
+    for (const finding of guard.findings) {
+      if (finding.type === 'secret') fail('artifact contains secret-like text');
+      else fail(`guardrail ${finding.type}: ${finding.match}`);
+    }
   }
 
   return { pass: failures.length === 0, failures };
@@ -75,7 +83,7 @@ function main(argv) {
     console.error('Usage: node scripts/eval-grade.js <stage> <artifact.json> <fixture/input.json>');
     return 2;
   }
-  const spec = parseJson(fs.readFileSync(path.join(ROOT, 'evals', 'stages', `${stage}.json`), 'utf8'));
+  const spec = loadContract(stage);
   const artifact = parseJson(fs.readFileSync(artifactPath, 'utf8'));
   const fixture = parseJson(fs.readFileSync(fixturePath, 'utf8'));
   const result = gradeArtifact(artifact, fixture, spec);
@@ -87,4 +95,4 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { gradeArtifact, parseJson };
+module.exports = { gradeArtifact, loadContract, parseJson };

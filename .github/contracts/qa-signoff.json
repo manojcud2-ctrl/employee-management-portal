@@ -1,0 +1,27 @@
+{
+  "stage": "qa-signoff",
+  "artifactPath": "artifacts/{workflowId}/07-signoff/signoff.json",
+  "requiredKeys": ["storyId", "workflowId", "Status", "approvedBy", "approvedAt", "executionRound", "reviewRound", "pullRequestUrl", "qaseCases", "jiraCommentId", "storyStatusBefore", "storyStatusAfter", "summary"],
+  "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
+  "rules": {
+    "noExtraKeys": true,
+    "completedRequiresJiraCommentAndDoneStory": true
+  },
+  "forbiddenKeys": ["credentials", "tokens", "localPaths"],
+  "gates": ["signoff-approval", "transition-failure"],
+  "example": {
+    "storyId": "EMP-3",
+    "workflowId": "wf-12345",
+    "Status": "COMPLETED",
+    "approvedBy": "user",
+    "approvedAt": "2026-12-02T10:00:00Z",
+    "executionRound": 2,
+    "reviewRound": 2,
+    "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
+    "qaseCases": [{ "qaseCaseId": 10, "result": "PASSED" }],
+    "jiraCommentId": "10045",
+    "storyStatusBefore": "In Progress",
+    "storyStatusAfter": "Done",
+    "summary": "All cases passed, PR approved, story closed."
+  }
+}

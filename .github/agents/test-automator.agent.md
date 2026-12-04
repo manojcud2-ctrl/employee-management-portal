@@ -236,39 +236,7 @@ Create or update only this artifact:
 
 `artifacts/{workflowId}/03-automation/automation.json`
 
-```json
-{
-  "storyId": "EMP-3",
-  "workflowId": "wf-12345",
-  "Status": "CURRENT",
-  "title": "Implement employee search",
-  "branchName": "automation/EMP-3",
-  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/1",
-  "automationFramework": "PLAYWRIGHT",
-  "automationLanguage": "TYPESCRIPT",
-  "automatedTestCases": [
-    {
-      "qaseCaseId": 10,
-      "scenarioId": "EMP-3-TS-001",
-      "title": "EMP-10 Verify lists employees and shows empty state for an unknown search",
-      "automationStatus": "GENERATED",
-      "scriptPath": "tests/e2e/portal.spec.ts",
-      "automationNotes": []
-    }
-  ],
-  "nonAutomatedTestCases": [
-    {
-      "qaseCaseId": 11,
-      "scenarioId": "EMP-3-TS-001",
-      "title": "Verify visual presentation",
-      "automationStatus": "NOT_AUTOMATED",
-      "reason": "The approved test design requires manual visual judgment."
-    }
-  ],
-  "blockedTestCases": [],
-  "summary": "Automation scripts generated for eligible approved test cases."
-}
-```
+The structure is defined by `.github/contracts/test-automator.json` (`requiredKeys`, `example`).
 
 ### Output field rules
 Root fields:
@@ -405,27 +373,7 @@ If the GitHub tools available in this environment cannot reply to or resolve thr
 ### Revision artifact
 Write `artifacts/{workflowId}/06-revision/revision-{source}-{N}.json`, where `source` is `execution` or `review` (lowercase) and N is the round being addressed. Do not modify `03-automation/automation.json`, the completed artifacts, or any earlier revision file.
 
-```json
-{
-  "storyId": "EMP-3",
-  "workflowId": "wf-12345",
-  "source": "CODE_REVIEW",
-  "sourceRound": 1,
-  "sourceFile": "artifacts/wf-12345/05-code-review/review-round-1.json",
-  "Status": "COMPLETED",
-  "branchName": "automation/EMP-3",
-  "commitSha": "abc1234",
-  "addressedFindings": [
-    { "findingId": "R1-F001", "action": "FIXED", "commitSha": "abc1234", "note": "Replaced the fixed wait with a locator wait." }
-  ],
-  "notAddressedFindings": [
-    { "findingId": "R1-F002", "reason": "Requires a change to an approved expected result; asked the user." }
-  ],
-  "threadsResolved": ["R1-F001"],
-  "staticChecks": [ { "command": "npx.cmd tsc --noEmit", "result": "PASSED" } ],
-  "summary": "All BLOCKER and MAJOR findings addressed. One MINOR finding deferred."
-}
-```
+The structure is defined by `.github/contracts/test-automator-revision.json` (`requiredKeys`, `example`).
 
 Field rules:
 - `source`: `TEST_EXECUTION` or `CODE_REVIEW`, matching the source round file.
