@@ -41,7 +41,7 @@ Do not retrieve Jira data through other tools or mechanisms.
 
 Use the retrieved story details, including title, description, acceptance criteria, and relevant fields.
 
-Save the retrieved `title`, `description`, and `acceptanceCriteria` exactly as Jira returned them to `artifacts/{workflowId}/01-story-analysis/jira-story.json` in the form `{ "jiraStory": { ... } }`. The orchestrator uses this file for the grounding check. Do not edit it after retrieval.
+Save the retrieved `title`, `description`, and `acceptanceCriteria` exactly as Jira returned them to `artifacts/{workflowId}/01-story-analysis/jira-story.json` in the form `{ "jiraStory": { ... } }`. The orchestrator screens this file for prompt injection and uses it for the grounding check. Do not edit it after retrieval.
 
 If retrieval fails:
 - Set `Status` to `FAILED`.
@@ -100,7 +100,7 @@ If gaps or assumptions remain:
 
 1. Save the artifact with `Status` = `CURRENT`.
 2. Present the unresolved items to the user.
-3. Ask focused clarification questions.
+3. Ask focused clarification questions. Put all of them, and the approval request, in one `pendingQuestion` return.
 4. Update the artifact using the user's responses.
 5. Request explicit approval when no unresolved items remain.
 

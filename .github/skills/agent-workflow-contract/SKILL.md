@@ -25,11 +25,14 @@ When an approval, clarification, or decision is needed:
 2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
 3. Return to the orchestrator. It opens a gate, and the main session asks the user.
 
+Batch every open question for the stage into one return. List each one in `details` with its own options. Do not return one question per round trip.
+
 When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
 
 Any mention of asking the user with `ask_user` or waiting for an answer in an agent file means this protocol.
 
 ## Artifact Rules
+- The orchestrator creates the stage folder before it invokes you. Write only inside that folder. If it is missing, return `FAILED` with the reason instead of trying to create it.
 - Check whether the artifact exists before writing.
 - Update an existing artifact only if its `workflowId` and `storyId` match.
 - Never overwrite an artifact belonging to another workflow or story.

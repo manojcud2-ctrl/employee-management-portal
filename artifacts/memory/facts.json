@@ -1,4 +1,52 @@
 {
   "version": 1,
-  "facts": []
+  "facts": [
+    {
+      "id": "fact-ca81dee0",
+      "fact": "The Jira cloud site for this project resolves through getAccessibleAtlassianResources; the EMP project issues are retrieved by issue key with getJiraIssue.",
+      "scope": "jira",
+      "stages": [
+        "story-analyst"
+      ],
+      "keywords": [
+        "atlassian",
+        "cloudId",
+        "EMP",
+        "getJiraIssue"
+      ],
+      "source": {
+        "workflowId": "wf-20261204081430",
+        "storyId": "EMP-4",
+        "artifact": "artifacts/wf-20261204081430/memory/pending-facts.json"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-04T08:24:58.739Z"
+    },
+    {
+      "id": "fact-6b33e60f",
+      "fact": "To create a Qase test case, call qase-mcp-qase_case_create with code (project code, e.g. EMP) and title. Omit suite_id to place it at the project root; the suite must already exist for any other location.",
+      "scope": "qase",
+      "stages": [
+        "Test Designer"
+      ],
+      "keywords": [
+        "qase",
+        "test case",
+        "create",
+        "EMP",
+        "qase_case_create"
+      ],
+      "source": {
+        "workflowId": "wf-20261206063234",
+        "storyId": "EMP-4",
+        "artifact": "Session check: qase_case_create with code EMP and title ABC returned id 13"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-06T07:16:01.035Z"
+    }
+  ]
 }
