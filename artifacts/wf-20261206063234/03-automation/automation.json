@@ -1,10 +1,10 @@
 {
   "storyId": "EMP-4",
   "workflowId": "wf-20261206063234",
-  "Status": "CURRENT",
+  "Status": "COMPLETED",
   "title": "Introduce a Add Employee button in the dashboard",
   "branchName": "automation/EMP-4",
-  "pullRequestUrl": null,
+  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/5",
   "automationFramework": "PLAYWRIGHT",
   "automationLanguage": "TYPESCRIPT",
   "automatedTestCases": [
@@ -35,17 +35,7 @@
   ],
   "nonAutomatedTestCases": [],
   "blockedTestCases": [],
-  "summary": "Plan approved by user (automation-plan-approval). Scope EMP-4-TS-001 only: Qase cases 14 and 15 generated into tests/e2e/EMP-4.spec.ts; #headerAddButton locator added to tests/e2e/pages/DashboardPage.ts. Case 15 strips the leading '＋ ' from the rendered label in the test only (STRIP_PREFIX_IN_TEST); app label unchanged. Case 14 precondition 'logged in' assumed satisfied (no login step). Static check: tsc --noEmit (strict) on the new spec and page object passed. Tests were not executed by the Test Automator (execution belongs to the Test Execution Agent). EMP-4-TS-002 and EMP-4-TS-003 are deferred and not automated. Branch automation/EMP-4 created from origin/main and pushed. Pull request not opened: the GitHub create-PR tool schema could not be loaded, so no PR was created.",
-  "pendingQuestion": {
-    "gate": "pull-request-creation",
-    "question": "The branch automation/EMP-4 is pushed to origin, but the pull request was not opened. Create it manually (base main, head automation/EMP-4, title 'EMP-4: Playwright automation') and reply with the PR URL, or tell me to retry PR creation.",
-    "details": {
-      "branchName": "automation/EMP-4",
-      "commitSha": "ba75c15",
-      "error": "The GitHub create-pull-request tool was found by search, but its schema was not loaded into the session, so the call could not be made with valid arguments. No PR creation was attempted.",
-      "prTitle": "EMP-4: Playwright automation",
-      "prBody": "Story ID: EMP-4. Workflow ID: wf-20261206063234. Qase cases covered: 14 and 15 (EMP-4-TS-001). Scripts: tests/e2e/EMP-4.spec.ts (new); tests/e2e/pages/DashboardPage.ts (addEmployeeButton locator added); artifacts/wf-20261206063234/03-automation/automation.json. Static checks: tsc --noEmit (strict) passed. Tests not executed by the Test Automator. Case 15 strips the leading '＋ ' from the rendered label in the test only. Not automated: EMP-4-TS-002 and EMP-4-TS-003 (deferred)."
-    }
-  }
+  "summary": "Plan approved by user (automation-plan-approval). Scope EMP-4-TS-001 only: Qase cases 14 and 15 generated into tests/e2e/EMP-4.spec.ts; #headerAddButton locator added to tests/e2e/pages/DashboardPage.ts. Case 15 strips the leading '＋ ' from the rendered label in the test only (STRIP_PREFIX_IN_TEST); app label unchanged. Case 14 precondition 'logged in' assumed satisfied (no login step). Static checks: NOT_RUN (the repository has no tsconfig.json and no lint script at the PR head). Tests were not executed by the Test Automator (execution belongs to the Test Execution Agent). EMP-4-TS-002 and EMP-4-TS-003 are deferred and not automated. Branch automation/EMP-4 created from origin/main and pushed. Pull request opened: https://github.com/manojcud2-ctrl/employee-management-portal/pull/5 (base main, head automation/EMP-4).",
+  "pendingQuestion": null
 }
 
