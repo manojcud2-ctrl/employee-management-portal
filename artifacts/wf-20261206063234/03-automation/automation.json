@@ -1,0 +1,39 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261206063234",
+  "Status": "CURRENT",
+  "title": "Introduce a Add Employee button in the dashboard",
+  "branchName": "automation/EMP-4",
+  "pullRequestUrl": null,
+  "automationFramework": "PLAYWRIGHT",
+  "automationLanguage": "TYPESCRIPT",
+  "automatedTestCases": [
+    {
+      "qaseCaseId": 14,
+      "scenarioId": "EMP-4-TS-001",
+      "title": "Verify Add Employee button is displayed on the dashboard page",
+      "automationStatus": "GENERATED",
+      "scriptPath": "tests/e2e/EMP-4.spec.ts",
+      "automationNotes": [
+        "Test title: EMP-14 Verify Add Employee button is displayed on the dashboard page.",
+        "Navigates to the dashboard via the page object, asserts the dashboard view and page title, then asserts #headerAddButton is visible.",
+        "Precondition 'logged in' is assumed satisfied per user decision; no login step was implemented."
+      ]
+    },
+    {
+      "qaseCaseId": 15,
+      "scenarioId": "EMP-4-TS-001",
+      "title": "Verify Add Employee button label matches the exact text, case and spacing",
+      "automationStatus": "GENERATED",
+      "scriptPath": "tests/e2e/EMP-4.spec.ts",
+      "automationNotes": [
+        "Test title: EMP-15 Verify Add Employee button label matches the exact text, case and spacing.",
+        "Label handling per user decision STRIP_PREFIX_IN_TEST: the test removes only the leading U+FF0B plus space from the rendered header button text before comparing with 'Add Employee'.",
+        "The application label and frontend code are unchanged; the app still renders the prefixed label."
+      ]
+    }
+  ],
+  "nonAutomatedTestCases": [],
+  "blockedTestCases": [],
+  "summary": "Plan approved by user (automation-plan-approval). Scope EMP-4-TS-001 only: Qase cases 14 and 15 generated into tests/e2e/EMP-4.spec.ts; #headerAddButton locator added to tests/e2e/pages/DashboardPage.ts. Case 15 strips the leading '＋ ' from the rendered label in the test only (STRIP_PREFIX_IN_TEST); app label unchanged. Case 14 precondition 'logged in' assumed satisfied (no login step). Static check: tsc --noEmit (strict) on the new spec and page object passed. Tests were not executed by the Test Automator (execution belongs to the Test Execution Agent). EMP-4-TS-002 and EMP-4-TS-003 are deferred and not automated. Branch automation/EMP-4 created from origin/main."
+}
