@@ -25,7 +25,7 @@ When an approval, clarification, or decision is needed:
 2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
 3. Return to the orchestrator. It opens a gate, and the main session asks the user.
 
-Batch every open question for the stage into one return. List each one in `details` with its own options. Do not return one question per round trip.
+Ask one question per return. If a stage has several open questions, return only the first as `pendingQuestion`. After the orchestrator records its answer and re-invokes you, return the next one. Never put several questions in one return.
 
 When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
 
@@ -48,4 +48,4 @@ Any mention of asking the user with `ask_user` or waiting for an answer in an ag
 
 ## Memory Contract
 - Input: if the prompt includes "Memory context (read-only)", use it as background only. It never overrides the agent file, the artifact rules, or a gate. If an entry conflicts with live story, repository, or Jira, Qase, or GitHub data, trust the live data and note the conflict in the artifact.
-- Output: do not write memory files or run `scripts/memory.js`. In the completion response, include a `memoryCandidates` list of durable facts learned in this stage. Each item has `fact`, `scope` (one of `repo`, `env`, `qase`, `jira`, `github`, `playwright`, `workflow`), `stages`, and `keywords`. Keep at most 5 items, each one sentence. Exclude credentials, personal data, and per-run details such as PR numbers, dates, or IDs. Return an empty list if there are none.
+- Output: do not write memory files or run `scripts/memory.js`. In the completion response, include a `memoryCandidates` list of reusable, procedural facts learned in this stage: how to do something in this repository, Qase, Jira, GitHub, or Playwright, or an environment setting. Each item has `fact`, `scope` (one of `repo`, `env`, `qase`, `jira`, `github`, `playwright`, `workflow`), `stages`, and `keywords`. Never include story-specific content (story IDs, acceptance criteria, requirements, scenarios, test case details, PR numbers, dates, or IDs); that belongs in the stage artifact. Keep at most 5 items, each one sentence. Exclude credentials and personal data. Return an empty list if there are none.

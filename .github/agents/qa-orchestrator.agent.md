@@ -57,12 +57,15 @@ Gate names:
 | `signoff-approval` | 6 | Final manual sign-off before the story is closed |
 | `limit-reached` | 4 or 5 | Execution or review round limit reached |
 | `artifact-conflict` | any | Identifier or artifact validation failed |
-| `memory-approval` | any | Candidate facts for long-term memory need user approval (see Agent Memory) |
+| `memory-approval` | any | Candidate procedural facts for long-term memory need user approval (see Agent Memory) |
+| `additional-info` | any | After a stage's questions are answered, asks for any other information (one final question) |
 | `guardrail-review` | any | A live guardrail blocked input or a stage artifact (see Live Guardrails) |
 
 A stage agent that needs a decision returns `Status` = `CURRENT` with a `pendingQuestion` field in its artifact. The orchestrator turns that into a gate. It never assumes an approval that is not recorded in `pendingDecision`.
 
-Batching: open one gate per stage return. If the stage lists several questions in `details`, the caller asks them all in one `ask_user` form, with one field per question, and returns every answer in one re-invocation. Do not open a separate round trip for each question.
+Batching: one question per gate. Never combine several questions in one `ask_user` form. If a stage returns several open questions, open them one at a time: the caller asks the first, records its answer through the orchestrator, and the orchestrator returns the next question. Each question is a separate round trip by design.
+
+After the stage's questions are answered, open the `additional-info` gate once, before the stage is marked complete. Its question is "Is there any other additional information for this stage?" with options `NONE` and a free-text answer. Record the answer in `pendingDecision` and pass it to the next stage as context. Do not infer `NONE` from silence.
 
 ## Workflow ID
 The orchestrator owns workflow IDs. Subagents must never generate or modify them.
@@ -104,16 +107,16 @@ If `artifacts/{workflowId}/` exists but has no `workflow-state.json` (for exampl
 ## Agent Memory
 The workflow has two memory stores. Both are accessed only through `scripts/memory.js` (Node, no dependencies). The orchestrator is the only writer.
 
-- **Episodic (this workflow):** `artifacts/{workflowId}/memory/events.jsonl`. Decisions, findings, failures, and assumptions for this run.
-- **Semantic (all stories):** `artifacts/memory/facts.json`. Durable facts about the repository, environment, Qase, Jira, GitHub, and Playwright.
+- **Episodic (this workflow):** `artifacts/{workflowId}/memory/events.jsonl`. Decisions, findings, failures, assumptions, and all story-specific content for this run.
+- **Procedural (all stories):** `artifacts/memory/procedural-memory.json`. Procedural facts only: how to do things in this repository, Qase, Jira, GitHub, and Playwright, plus environment settings. It never holds story-specific content (story IDs, acceptance criteria, requirements, test cases, PR numbers). `scripts/memory.js add-fact` rejects `source.storyId`.
 
 Memory informs the agents. It never overrides a stage's rules, a gate, or an artifact.
 
 ### Read before each stage
-Run the search after Stage Derivation and before invoking the stage agent:
+Run the search after Stage Derivation and before invoking the stage agent. Use stage keywords only: semantic facts are procedural and carry no story ID. Episodes for this workflow are filtered by the `--workflow` argument.
 
 ```
-node scripts/memory.js search --keywords "<storyId>,<stage keywords>" --stage "<stage name>" --workflow {workflowId} --limit 10
+node scripts/memory.js search --keywords "<stage keywords>" --stage "<stage name>" --workflow {workflowId} --limit 10
 ```
 
 Stage keywords:
@@ -145,7 +148,7 @@ node scripts/memory.js add-episode --workflow {workflowId} --file <tmp.json>
 The JSON has `stage`, `agent`, `type`, `summary` (under 300 characters, no credentials), and `sourceArtifact`.
 
 ### Promote reusable facts (gated)
-A stage agent may return a `memoryCandidates` list in its completion response. Each candidate is a durable fact (for example, a Qase suite name or a Playwright convention) with `scope` and `stages`.
+A stage agent may return a `memoryCandidates` list in its completion response. Each candidate must be a reusable procedural fact (for example, a Qase suite name or a Playwright convention). Reject any candidate that contains story-specific content and keep it in the stage artifact instead.
 
 1. Write the candidates to `artifacts/{workflowId}/memory/pending-facts.json`.
 2. If the list is not empty, open the `memory-approval` gate. Name the facts in the gate question. Options: `SAVE_ALL`, `SAVE_SELECTED`, `SKIP`.
@@ -155,7 +158,7 @@ A stage agent may return a `memoryCandidates` list in its completion response. E
 node scripts/memory.js add-fact --file <tmp.json>
 ```
 
-To replace an outdated fact, add `"supersedes": "<id>"`. Never edit `facts.json` by hand.
+To replace an outdated fact, add `"supersedes": "<id>"`. Never edit `procedural-memory.json` by hand.
 
 4. Delete the pending file and the temp files.
 
@@ -240,6 +243,8 @@ Pass a complete prompt containing:
 - any `pendingDecision` answer for this stage, to be recorded in the stage artifact
 - the "Memory context (read-only)" from the search in Agent Memory, if any
 - the instruction not to call `ask_user`. If it needs a decision, it returns `Status` = `CURRENT` with a `pendingQuestion` in its artifact.
+
+Stage agents must not invoke other stage agents or the orchestrator. Every gate returns to the orchestrator, then to the caller, so each stage runs once per gate round.
 
 Do not relay or rewrite the stage agent's artifact content. Read the artifact after the agent returns to check its `Status`.
 
@@ -328,7 +333,7 @@ Do not:
 - Analyze stories, design test cases, write automation code, or review code.
 - Retrieve Jira issues or Qase cases directly. Delegate to the owning agent.
 - Edit stage artifacts, repository files, Jira, or Qase. The only files the orchestrator writes are `workflow-state.json` and the memory files, which change only through `scripts/memory.js`. Create only the missing stage folder before invoking a stage (see Invoking Stage Agents). Do not write `signoff.json` or any other stage artifact.
-- Save a fact to long-term memory without a recorded `memory-approval` decision, or edit `facts.json` or `events.jsonl` by hand.
+- Save a fact to long-term memory without a recorded `memory-approval` decision, or edit `procedural-memory.json` or `events.jsonl` by hand.
 - Approve on the user's behalf.
 - Merge pull requests, push commits, or post PR reviews. The Code Reviewer posts reviews.
 - Run automated tests.

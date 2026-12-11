@@ -16,7 +16,6 @@
       ],
       "source": {
         "workflowId": "wf-20261204081430",
-        "storyId": "EMP-4",
         "artifact": "artifacts/wf-20261204081430/memory/pending-facts.json"
       },
       "status": "active",
@@ -40,7 +39,6 @@
       ],
       "source": {
         "workflowId": "wf-20261206063234",
-        "storyId": "EMP-4",
         "artifact": "Session check: qase_case_create with code EMP and title ABC returned id 13"
       },
       "status": "active",
@@ -64,7 +62,6 @@
       ],
       "source": {
         "workflowId": "wf-20261206063234",
-        "storyId": "EMP-4",
         "artifact": "Qase qase_list suite check in project EMP during test design"
       },
       "status": "active",
@@ -89,13 +86,32 @@
       ],
       "source": {
         "workflowId": "wf-20261206063234",
-        "storyId": "EMP-4",
         "artifact": "Qase automation field mapping during EMP-4 test design"
       },
       "status": "active",
       "supersedes": null,
       "approvedBy": "user",
       "createdAt": "2026-12-06T07:21:13.605Z"
+    },
+    {
+      "id": "fact-81f9edeb",
+      "fact": "The Jira cloud ID for the manoj-ai-workbench site is a99e5054-db83-412b-ac08-0f38614e5b44.",
+      "scope": "jira",
+      "stages": [
+        "story-analyst"
+      ],
+      "keywords": [
+        "jira",
+        "cloudId",
+        "EMP"
+      ],
+      "source": {
+        "workflowId": "wf-20261211103337"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-11T10:52:12.916Z"
     }
   ]
 }

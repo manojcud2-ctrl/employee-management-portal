@@ -73,23 +73,23 @@ The detailed design payload is saved next to the artifact in `02-test-design/app
 3. Confirm that every test case has all ten metadata fields. If any are missing, send the payload back to `test-case-design`.
 4. Save the lightweight artifact with `Status` = `CURRENT`, `qaseCaseId` = `null`, and `creationStatus` = `PENDING` for every case, and record any coverage gaps.
 5. Save the full payload (scenarios, test cases, steps, expected results, and all metadata) to `02-test-design/approved-payload.json`. It is a designated artifact path, and it holds no credentials or personal data.
-6. Present the payload for approval.
+6. Read both files back to confirm they exist and match. Only then present the payload for approval. Never open a gate before the payload file is saved, because the caller re-invokes this agent and the unsaved payload is lost.
 
 ## Design Approval Flow
 
 Approval of the Story Analyst output is not approval to mutate Qase. Approval of test content without its Qase metadata is also insufficient.
 
-1. Present every proposed scenario and test case, including:
+1. Present every proposed scenario and test case in full in the `test-design-approval` gate's `details`. Do not summarize. Include:
    - Scenario ID and title.
    - Test case title and test type.
    - Preconditions.
    - Ordered steps with expected results.
    - All ten Qase metadata fields: severity, status, priority, behavior, type, isFlaky, milestone, layer, automationStatus, and toBeAutomated.
    - Coverage gaps, if any.
-2. Request explicit approval of the complete design, including all metadata, before any Qase operation.
+2. Ask one question: approve the complete design as shown, or request changes. Approval covers the complete design, including all metadata, before any Qase operation.
 3. Approval applies only to the exact workflow, story, scenarios, test cases, and metadata presented.
 4. If the user requests changes, revise the payload through `test-case-design`, validate it, and present the revised version for approval.
-5. After explicit approval, load the payload from `approved-payload.json` and invoke `qase-test-case-creation` with it, in the same run. Do not return `CURRENT` for missing Qase creation while the approval and payload are available. Return `CURRENT` only if the skill itself fails or leaves cases pending.
+5. After approval, do not ask a second question. Load the payload from `approved-payload.json` and invoke `qase-test-case-creation` with it, in the same run, using the target project and suite already recorded for this workflow. If no suite is recorded, return a single `qase-metadata-clarification` question for it. Do not return `CURRENT` for missing Qase creation while the approval and payload are available. Return `CURRENT` only if the skill itself fails or leaves cases pending.
 6. Apply the per-case results returned by the skill to the artifact, matching each result to its test case by scenario ID and title. Set `qaseCaseId`, `reviewId`, and `creationStatus` on that test case entry.
 
 ### Approval restrictions

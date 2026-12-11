@@ -3,7 +3,7 @@
   "artifactPath": "artifacts/{workflowId}/05-code-review/review-round-{N}.json",
   "requiredKeys": ["storyId", "workflowId", "round", "title", "branchName", "pullRequestUrl", "reviewedCommitSha", "previousRoundFile", "resolvedFindings", "verdict", "reviewUrl", "reviewedFiles", "staticChecks", "findings", "summary"],
   "allowedVerdict": ["APPROVED", "CHANGES_REQUESTED"],
-  "allowedSeverity": ["BLOCKER", "MAJOR", "MINOR", "NIT"],
+  "allowedSeverity": ["BLOCKER", "MAJOR", "MINOR", "NIT", "QUESTION"],
   "rules": {
     "noExtraKeys": true,
     "oneFilePerRound": true

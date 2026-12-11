@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Memory store for the QA agent workflow (no external dependencies).
 //
-// Long-term facts:    artifacts/memory/facts.json
+// Procedural memory:  artifacts/memory/procedural-memory.json
 // Per-workflow log:   artifacts/{workflowId}/memory/events.jsonl
 //
 // Commands:
@@ -16,7 +16,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ARTIFACTS_DIR = path.resolve(__dirname, '..', 'artifacts');
-const FACTS_PATH = path.join(ARTIFACTS_DIR, 'memory', 'facts.json');
+const FACTS_PATH = path.join(ARTIFACTS_DIR, 'memory', 'procedural-memory.json');
 const SCOPES = ['repo', 'env', 'qase', 'jira', 'github', 'playwright', 'workflow'];
 const EPISODE_TYPES = ['decision', 'finding', 'failure', 'assumption'];
 const MAX_TEXT_LENGTH = 300;
@@ -133,6 +133,9 @@ function addFact({ file }) {
   if (!SCOPES.includes(candidate.scope)) fail(`scope must be one of: ${SCOPES.join(', ')}`);
   if (!Array.isArray(candidate.stages) || candidate.stages.length === 0) fail('stages must be a non-empty array');
   if (!candidate.source || !candidate.source.workflowId) fail('source.workflowId is required');
+  if (candidate.source.storyId !== undefined) {
+    fail('source.storyId is not allowed: semantic facts must be procedural; story data belongs in episodes');
+  }
   if (candidate.approvedBy !== 'user') fail('approvedBy must be "user"; facts need user approval');
 
   const store = loadFacts();

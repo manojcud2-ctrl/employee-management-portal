@@ -5,7 +5,7 @@ The QA agent workflow (`.github/agents/qa-orchestrator.agent.md` and its sub-age
 | Layer | Location | Written by | Purpose |
 |---|---|---|---|
 | Episodic log | `artifacts/{workflowId}/memory/events.jsonl` | Orchestrator, after each stage | Decisions, findings, failures, and assumptions within one workflow |
-| Semantic facts | `artifacts/memory/facts.json` | Orchestrator, only after user approval (`memory-approval` gate) | Durable facts reused across stories |
+| Procedural facts | `artifacts/memory/procedural-memory.json` | Orchestrator, only after user approval (`memory-approval` gate) | Durable facts reused across stories |
 
 Working state stays in `artifacts/{workflowId}/workflow-state.json`.
 
