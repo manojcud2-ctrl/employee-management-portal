@@ -47,6 +47,55 @@
       "supersedes": null,
       "approvedBy": "user",
       "createdAt": "2026-12-06T07:16:01.035Z"
+    },
+    {
+      "id": "fact-95923fe3",
+      "fact": "Qase project EMP has suite ID 3 named 'Functional UI'. Suite 'Functional ui' (different case) does not exist.",
+      "scope": "qase",
+      "stages": [
+        "Test Designer"
+      ],
+      "keywords": [
+        "qase",
+        "EMP",
+        "suite",
+        "Functional UI",
+        "suite_id"
+      ],
+      "source": {
+        "workflowId": "wf-20261206063234",
+        "storyId": "EMP-4",
+        "artifact": "Qase qase_list suite check in project EMP during test design"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-06T07:21:13.466Z"
+    },
+    {
+      "id": "fact-d7334210",
+      "fact": "Qase stores automation in one field with values Manual, To be automated, and Automated. Approved metadata that pairs automationStatus Manual with toBeAutomated true cannot be mapped exactly and needs a decision before creation.",
+      "scope": "qase",
+      "stages": [
+        "Test Designer",
+        "Test Automator"
+      ],
+      "keywords": [
+        "qase",
+        "automation",
+        "toBeAutomated",
+        "Manual",
+        "To be automated"
+      ],
+      "source": {
+        "workflowId": "wf-20261206063234",
+        "storyId": "EMP-4",
+        "artifact": "Qase automation field mapping during EMP-4 test design"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-06T07:21:13.605Z"
     }
   ]
 }
