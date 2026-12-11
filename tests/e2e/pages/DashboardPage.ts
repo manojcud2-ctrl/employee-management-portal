@@ -8,6 +8,8 @@ export class DashboardPage extends BasePage {
   readonly loading: Locator;
   readonly statsGrid: Locator;
   readonly statCards: Locator;
+  readonly header: Locator;
+  readonly headerAddButton: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -15,6 +17,8 @@ export class DashboardPage extends BasePage {
     this.loading = page.locator("#dashboardLoading");
     this.statsGrid = page.locator("#statsGrid");
     this.statCards = page.locator("#statsGrid .stat-card");
+    this.header = page.locator("header.topbar");
+    this.headerAddButton = page.locator("#headerAddButton");
   }
 
   /** Returns the stat card whose '.stat-label' text exactly equals the given label. */
