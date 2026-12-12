@@ -112,6 +112,100 @@
       "supersedes": null,
       "approvedBy": "user",
       "createdAt": "2026-12-11T10:52:12.916Z"
+    },
+    {
+      "id": "fact-0080d0ff",
+      "fact": "Qase test case steps are passed to qase-mcp-qase_case_create as a JSON array of {action, expected_result} objects, with metadata labels such as severity, priority, behavior, type, layer, and automation (0 = Manual).",
+      "scope": "qase",
+      "stages": [
+        "Test Designer"
+      ],
+      "keywords": [
+        "qase",
+        "case",
+        "steps",
+        "metadata",
+        "automation"
+      ],
+      "source": {
+        "workflowId": "wf-20261211132332",
+        "artifact": "02-test-design/test-design.json"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-11T13:36:33.504Z"
+    },
+    {
+      "id": "fact-6b99bdcb",
+      "fact": "qase-mcp-qase_project_context returns the full suite tree and case count for a project, which is enough to verify a suite exists and to check for duplicate case titles on a small project.",
+      "scope": "qase",
+      "stages": [
+        "Test Designer"
+      ],
+      "keywords": [
+        "qase",
+        "suite",
+        "project",
+        "duplicate",
+        "verify"
+      ],
+      "source": {
+        "workflowId": "wf-20261211132332",
+        "artifact": "02-test-design/test-design.json"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-11T13:37:33.762Z"
+    },
+    {
+      "id": "fact-3a248c07",
+      "fact": "In the Windows PowerShell wrapper, a Playwright run can return a non-zero exit code because npm writes update notices to stderr even when every test passes. Judge the result from the Playwright summary (passed and failed counts) and the JSON report, not from the exit code alone.",
+      "scope": "playwright",
+      "stages": [
+        "Test Automator",
+        "Test Execution Agent"
+      ],
+      "keywords": [
+        "playwright",
+        "npx",
+        "stderr",
+        "exit code",
+        "powershell"
+      ],
+      "source": {
+        "workflowId": "wf-20261211132332",
+        "artifact": "artifacts/wf-20261211132332/03-automation/automation.json"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-11T13:57:52.822Z"
+    },
+    {
+      "id": "fact-49243b4e",
+      "fact": "Typecheck needs a local TypeScript install. npx tsc may be denied in the Windows sandbox, so report the typecheck as NOT RUN with the reason.",
+      "scope": "playwright",
+      "stages": [
+        "Test Automator",
+        "Test Execution Agent"
+      ],
+      "keywords": [
+        "typescript",
+        "tsc",
+        "typecheck",
+        "npx",
+        "playwright"
+      ],
+      "source": {
+        "workflowId": "wf-20261211132332",
+        "artifact": "artifacts/wf-20261211132332/03-automation/automation.json"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-11T14:00:46.893Z"
     }
   ]
 }
