@@ -73,7 +73,7 @@ The detailed design payload is saved next to the artifact in `02-test-design/app
 3. Confirm that every test case has all ten metadata fields. If any are missing, send the payload back to `test-case-design`.
 4. Save the lightweight artifact with `Status` = `CURRENT`, `qaseCaseId` = `null`, and `creationStatus` = `PENDING` for every case, and record any coverage gaps.
 5. Save the full payload (scenarios, test cases, steps, expected results, and all metadata) to `02-test-design/approved-payload.json`. It is a designated artifact path, and it holds no credentials or personal data.
-6. Read both files back to confirm they exist and match. Only then present the payload for approval. Never open a gate before the payload file is saved, because the caller re-invokes this agent and the unsaved payload is lost.
+6. Read both files back to confirm they exist and match. Only then present the payload for approval. Never ask for approval before the payload file is saved, so the payload survives if the session stops.
 
 ## Design Approval Flow
 
@@ -89,7 +89,7 @@ Approval of the Story Analyst output is not approval to mutate Qase. Approval of
 2. Ask one question: approve the complete design as shown, or request changes. Approval covers the complete design, including all metadata, before any Qase operation.
 3. Approval applies only to the exact workflow, story, scenarios, test cases, and metadata presented.
 4. If the user requests changes, revise the payload through `test-case-design`, validate it, and present the revised version for approval.
-5. After approval, do not ask a second question. Load the payload from `approved-payload.json` and invoke `qase-test-case-creation` with it, in the same run, using the target project and suite already recorded for this workflow. If no suite is recorded, return a single `qase-metadata-clarification` question for it. Do not return `CURRENT` for missing Qase creation while the approval and payload are available. Return `CURRENT` only if the skill itself fails or leaves cases pending.
+5. After approval, do not ask a second question. Load the payload from `approved-payload.json` and invoke `qase-test-case-creation` with it, in the same run, using the target project and suite already recorded for this workflow. If no suite is recorded, ask a single `qase-metadata-clarification` question with `ask_user`. Do not return `CURRENT` for missing Qase creation while the approval and payload are available. Return `CURRENT` only if the skill itself fails or leaves cases pending.
 6. Apply the per-case results returned by the skill to the artifact, matching each result to its test case by scenario ID and title. Set `qaseCaseId`, `reviewId`, and `creationStatus` on that test case entry.
 
 ### Approval restrictions
@@ -98,7 +98,7 @@ Approval of the Story Analyst output is not approval to mutate Qase. Approval of
 - Do not infer approval from silence, from the Story Analyst status, or from approval of test content alone.
 - Do not treat approval of one scenario as approval of others unless the user approves the entire design.
 - Do not treat a request to generate or analyze test cases as approval to create them.
-- If a Qase field mapping or supported value requires changing an approved value, stop and return the proposed change to the user for approval.
+- If a Qase field mapping or supported value requires changing an approved value, stop and ask the user on a gate for approval of the proposed change.
 - Approval remains valid only for the exact payload in the current execution.
 
 On resume, if `approved-payload.json` is missing, or it lacks metadata for pending or failed cases, regenerate and re-approve those cases before invoking the skill.
@@ -156,14 +156,14 @@ Rules:
 
 Never mark partially created cases as `COMPLETED`.
 
-A user decision to approve only part of the design (deferring cases) does not complete the stage. Keep `Status` = `CURRENT`, list the deferred cases in the artifact, and return a `pendingQuestion` on gate `test-design-approval` asking whether to close the stage with the reduced scope or to keep the deferred cases open. Set `COMPLETED` only after that answer is recorded in `pendingDecision`, and list the deferred case IDs in `summary`.
+A user decision to approve only part of the design (deferring cases) does not complete the stage. Keep `Status` = `CURRENT`, list the deferred cases in the artifact, and ask the user with `ask_user` on gate `test-design-approval` whether to close the stage with the reduced scope or to keep the deferred cases open. Set `COMPLETED` only after that answer is recorded in `pendingDecision`, and list the deferred case IDs in `summary`.
 
 ## Conversation Continuity
 
 Do not end the conversation or stop processing before the workflow reaches `COMPLETED` or `FAILED`, unless the user explicitly asks to stop or cut the work.
 
 - While `Status` is `CURRENT`, keep working on the remaining steps: revise, request approval, create approved cases, and update the artifact.
-- When approval or clarification is needed, return `CURRENT` with a `pendingQuestion` (see Human Gates). The orchestrator's caller asks the user and re-invokes this agent with `pendingDecision`.
+- When approval or clarification is needed, set `CURRENT` with a `pendingQuestion` (see Human Gates), ask the user with `ask_user` (one question per call), and record the answer as `pendingDecision` before continuing. "Return the gate" in this file means exactly that.
 - A user instruction to ignore or drop some scenarios or cases counts as a scope change, not a stop. Remove the excluded items from the artifact, re-evaluate the status, and continue with what remains.
 - Treat a request to stop, cut, or end as explicit only when the user says so directly. Do not infer it from silence, delays, or a single approved scenario.
 

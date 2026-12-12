@@ -25,7 +25,7 @@ Validate before running:
 2. `Status` is `COMPLETED`.
 3. `branchName` is set and `scriptPath` is set for every automated case.
 
-If validation fails, return the `stage-failure` gate.
+If validation fails, ask on the `stage-failure` gate.
 
 ## Scope
 The default scope is the story only (the `scriptPath` files listed in the automation artifact). The full suite (`tests/e2e`) runs only if the user asks for it.
@@ -33,8 +33,8 @@ The default scope is the story only (the `scriptPath` files listed in the automa
 ## Environment Preparation
 1. Check out the branch from the automation artifact: fetch `origin`, then check out `branchName`. Record the original branch so it can be restored at the end. Do not commit, reset, or force-push.
 2. Confirm that the scripts exist on the branch.
-3. Do not install packages or browsers without the `setup-approval` gate. If Playwright browsers are missing, return that gate first.
-4. The Playwright config starts the application through its `webServer` setting. If the health check fails, record the blocker and return the `environment-blocker` gate. Do not classify this as a test or application failure.
+3. Do not install packages or browsers without the `setup-approval` gate. If Playwright browsers are missing, ask on that gate first.
+4. The Playwright config starts the application through its `webServer` setting. If the health check fails, record the blocker and ask on the `environment-blocker` gate. Do not classify this as a test or application failure.
 
 ## Execution
 Run the story scope with a JSON report, from the repository root. In PowerShell:
@@ -70,9 +70,9 @@ Classify each failure:
 - An HTTP 5xx response, an error page, or an uncaught exception in the application.
 - A missing feature that the approved expected result describes.
 
-**UNCERTAIN**: The evidence does not decide between the two. Return the `uncertain-classification` gate, showing the error excerpt, the snapshot path, and the approved expected result. Do not guess.
+**UNCERTAIN**: The evidence does not decide between the two. Ask on the `uncertain-classification` gate, showing the error excerpt, the snapshot path, and the approved expected result. Do not guess.
 
-**ENVIRONMENT_BLOCKER**: The application is not reachable, the database is down, or the browser cannot start. Stop and return the `environment-blocker` gate. Do not classify it as a test or application failure.
+**ENVIRONMENT_BLOCKER**: The application is not reachable, the database is down, or the browser cannot start. Stop and ask on the `environment-blocker` gate. Do not classify it as a test or application failure.
 
 Never weaken an assertion or change an expected result to make a classification go away. Never classify a failure as FAULTY_TEST only because the application behavior is inconvenient.
 
@@ -121,7 +121,7 @@ Status rules:
 3. If every case passed, `Status` is `COMPLETED`.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT` with a `pendingQuestion`, ask the user with `ask_user` (one question per call), then record the answer as `pendingDecision`.
 
 Gates for this agent: `environment-blocker` (app not reachable, browser cannot start), `uncertain-classification` (evidence does not decide between faulty test and application failure), `setup-approval` (installing packages or browsers).
 

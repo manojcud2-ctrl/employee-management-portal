@@ -1,6 +1,6 @@
 ---
 name: agent-workflow-contract
-description: Shared rules for QA workflow sub-agents: the human-gate protocol (pendingQuestion and pendingDecision), artifact check and write rules, Status values, and the read-only memory input and output contract. Use when a QA stage agent must pause for a user decision, write or update a stage artifact, or handle memory context.
+description: Shared rules for QA workflow stage agents: asking the user with ask_user one question at a time, recording pendingQuestion and pendingDecision in the artifact, artifact check and write rules, Status values, and the read-only memory input and output contract. Use when a QA stage agent must ask the user, write or update a stage artifact, or handle memory context.
 user-invocable: false
 disable-model-invocation: false
 ---
@@ -18,18 +18,19 @@ Define the rules that every QA workflow sub-agent follows. Each agent file keeps
 Each agent defines its own exit criteria for `COMPLETED`.
 
 ## Human Gates
-Sub-agents run as sub-agents and cannot call `ask_user`. Do not call it.
+Stage agents run in the main session, which holds `ask_user`, so they ask the user directly. The orchestrator and any sub-agent cannot ask. Only the stage agent in the main session calls `ask_user`.
 
 When an approval, clarification, or decision is needed:
 1. Stop the step that depends on the answer. Do not change anything that relies on it.
-2. Set `Status` to `CURRENT` and write a `pendingQuestion` object into the artifact: `{ "gate", "question", "options", "details" }`.
-3. Return to the orchestrator. It opens a gate, and the main session asks the user.
+2. Set `Status` to `CURRENT` (if the artifact has no other open work) and write `pendingQuestion` into the artifact: `{ "gate", "question", "options", "details" }`. Save it before asking, so a session that stops mid-question can resume.
+3. Call `ask_user` with that one question. Ask one question per call. Never combine several questions in one form. Wait for the answer.
+4. Write `pendingDecision` (`{ "decision", "answeredAt" }`) into the artifact, clear `pendingQuestion`, and continue from that point.
 
-Ask one question per return. If a stage has several open questions, return only the first as `pendingQuestion`. After the orchestrator records its answer and re-invokes you, return the next one. Never put several questions in one return.
+The orchestrator copies `pendingQuestion` and `pendingDecision` into `workflow-state.json` the next time it runs. It never fills in an answer itself.
 
-When re-invoked with a `pendingDecision` in the prompt, record it in the artifact, clear `pendingQuestion`, and continue from that point. Never infer approval from silence.
+Never infer approval from silence. A gate is closed only by the user's answer.
 
-Any mention of asking the user with `ask_user` or waiting for an answer in an agent file means this protocol.
+In agent files, "return the `<gate>` gate" and "ask on the `<gate>` gate" both mean steps 2 to 4 for that gate. The `additional-info` question is asked once at the end of each stage, after the other questions are answered. Its options are `NONE` and a free-text answer.
 
 ## Artifact Rules
 - The orchestrator creates the stage folder before it invokes you. Write only inside that folder. If it is missing, return `FAILED` with the reason instead of trying to create it.

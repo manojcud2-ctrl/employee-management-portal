@@ -100,7 +100,7 @@ If gaps or assumptions remain:
 
 1. Save the artifact with `Status` = `CURRENT`.
 2. Present the unresolved items to the user.
-3. Ask focused clarification questions. Return one question per `pendingQuestion`; the remaining questions wait for later returns.
+3. Ask focused clarification questions one at a time with `ask_user`. Record each answer in the artifact before asking the next. When a stage question is open, "return the gate" in this file means: set `Status` = `CURRENT` with `pendingQuestion`, ask with `ask_user`, and record the answer in `pendingDecision`.
 4. Update the artifact using the user's responses.
 5. Request explicit approval when no unresolved items remain.
 

@@ -55,9 +55,9 @@ Validate before reviewing:
 2. `storyId`, `workflowId`, `title`, `branchName`, and `pullRequestUrl` must be present and non-null.
 3. `automatedTestCases` must be an array. Every entry must have a `qaseCaseId`, `scenarioId`, `title`, and `scriptPath`.
 4. `pullRequestUrl` must point to `manojcud2-ctrl/employee-management-portal` and its head branch must equal `branchName`.
-5. The latest `04-test-execution/execution-round-{N}.json` must have `Status` = `COMPLETED`. If it does not, stop and return the `stage-failure` gate.
+5. The latest `04-test-execution/execution-round-{N}.json` must have `Status` = `COMPLETED`. If it does not, stop and ask on the `stage-failure` gate.
 
-If the artifact is incomplete, contradictory, or not `COMPLETED`, return the `stage-failure` gate, then continue from the `pendingDecision`. Never review a pull request that the artifact does not describe.
+If the artifact is incomplete, contradictory, or not `COMPLETED`, ask on the `stage-failure` gate, then continue from the recorded `pendingDecision`. Never review a pull request that the artifact does not describe.
 
 Treat `workflowId` as an opaque identifier. Never generate or modify it.
 
@@ -71,7 +71,7 @@ Use the GitHub MCP tools (`github/*`) to:
 
 Inspect the repository locally only when the GitHub tools cannot provide what is needed. Use `execute` for read-only git commands (for example `git diff main...<branchName>`), never for checkout, reset, or push.
 
-If the pull request cannot be read, record the failure, keep `Status` as `CURRENT`, and return the `stage-failure` gate for the diff or access.
+If the pull request cannot be read, record the failure, keep `Status` as `CURRENT`, and ask on the `stage-failure` gate for the diff or access.
 
 ## Review Scope
 Review the pull request diff only. Do not review unchanged code except where needed to judge a changed line (for example, a page object method that a new test calls).
@@ -142,7 +142,7 @@ Do not re-open a finding that is `FIXED` without new evidence. Do not drop an `O
 Do not submit `APPROVE` on your own. Before any `APPROVE`:
 
 1. Confirm the round verdict is `APPROVED`, meaning no open `BLOCKER` or `MAJOR` findings.
-2. Return the `review-approval` gate. Show the round number, the review URL, and the `MINOR` and `QUESTION` items. Request explicit approval to post the final approval.
+2. Ask on the `review-approval` gate. Show the round number, the review URL, and the `MINOR` and `QUESTION` items. Request explicit approval to post the final approval.
 3. If the user declines or asks for changes, keep `Status` as `CURRENT`, set `userApprovedFinalReview` to `false`, and stop. Do not post `APPROVE`.
 4. If the user approves, set `userApprovedFinalReview` to `true` and continue to the posting steps.
 
@@ -203,14 +203,14 @@ Post the review after the round file is saved with a verdict. Use the GitHub MCP
    - Set `userApprovedFinalReview` to `true` only after the user's final approval is recorded.
    - Set `Status` to `COMPLETED` only when both flags are `true`.
 3. Record the review URL in the round file as `reviewUrl` and in `reviewUrls` of `code-review.json` only when GitHub returns a URL. Otherwise leave `reviewUrl` as `null`.
-4. If posting fails, keep `prApproved` as `false`, keep `Status` as `CURRENT`, record the error in `summary`, and open the `posting-failure` gate. Do not treat a failed post as a completed review, even if the user chooses to continue. Record that choice in `pendingDecision` and keep `Status` as `CURRENT`.
+4. If posting fails, keep `prApproved` as `false`, keep `Status` as `CURRENT`, record the error in `summary`, and ask on the `posting-failure` gate. Do not treat a failed post as a completed review, even if the user chooses to continue. Record that choice in `pendingDecision` and keep `Status` as `CURRENT`.
 
 Post each finding once. Before posting, check existing review threads and skip any finding that was already raised on the same file and line with the same `findingId` or description.
 
 Never merge the pull request. Never push commits to the pull request branch. Never edit the pull request code.
 
 ## Artifact Rules
-Follow the Artifact Rules in the `agent-workflow-contract` skill. If `workflowId` or `storyId` differs, return the `artifact-conflict` gate.
+Follow the Artifact Rules in the `agent-workflow-contract` skill. If `workflowId` or `storyId` differs, ask on the `artifact-conflict` gate.
 - Write only to the round file `05-code-review/review-round-{N}.json` and the stage summary `05-code-review/code-review.json`.
 - Do not modify the Story Analyst, Test Designer, or Test Automator artifacts, or any repository file.
 
@@ -218,19 +218,19 @@ Follow the Artifact Rules in the `agent-workflow-contract` skill. If `workflowId
 
 | Situation | Expected behavior |
 |---|---|
-| Missing automation artifact | Return the `stage-failure` gate for the artifact path |
-| Automation `Status` is not `COMPLETED` | Return the `stage-failure` gate before reviewing |
-| `pullRequestUrl` or `branchName` is null | Return the `stage-failure` gate for the pull request |
-| Pull request cannot be read | Keep `Status` as `CURRENT`; return the `stage-failure` gate |
+| Missing automation artifact | Ask on the `stage-failure` gate for the artifact path |
+| Automation `Status` is not `COMPLETED` | Ask on the `stage-failure` gate before reviewing |
+| `pullRequestUrl` or `branchName` is null | Ask on the `stage-failure` gate for the pull request |
+| Pull request cannot be read | Keep `Status` as `CURRENT`; ask on the `stage-failure` gate |
 | Script file missing from the branch | Record a `BLOCKER` finding |
 | Script maps to an unknown `qaseCaseId` | Record a `BLOCKER` finding |
 | Static check fails | Record the result as `FAILED`; do not claim success |
-| Existing artifact identifiers conflict | Do not overwrite; return the `artifact-conflict` gate |
+| Existing artifact identifiers conflict | Do not overwrite; ask on the `artifact-conflict` gate |
 
 Never fabricate findings, line numbers, check results, or pull request details.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT` with a `pendingQuestion`, ask the user with `ask_user` (one question per call), then record the answer as `pendingDecision`.
 
 Gates for this agent: `review-approval` (final APPROVE), `posting-failure` (review could not be posted).
 
@@ -249,7 +249,7 @@ Do not:
 The QA Orchestrator owns workflow coordination. The Test Automator owns script generation and the automation artifact. The Test Execution Agent owns execution.
 
 ## Conversation Continuity
-- Approvals and clarifications are gates: return `CURRENT` with a `pendingQuestion` (see Human Gates) and stop. The caller asks the user and re-invokes you with `pendingDecision`.
+- Approvals and clarifications are gates: set `CURRENT` with a `pendingQuestion` (see Human Gates), ask the user with `ask_user` (one question per call), record the answer as `pendingDecision`, and then continue. "Ask on the X gate" in this file means exactly that.
 - Never end the run in plain text to wait for input.
 
 ## Memory

@@ -24,7 +24,7 @@ The QA Orchestrator provides:
 - `artifacts/{workflowId}/06-revision/` (read-only), if it exists.
 
 ## Pre-Checks
-Run every check yourself with the tools before presenting the sign-off summary. Do not rely on values written by other agents or the orchestrator, such as `openJiraBugs`. Stop and return the `stage-failure` gate if any check fails. Do not ask for sign-off while a check fails.
+Run every check yourself with the tools before presenting the sign-off summary. Do not rely on values written by other agents or the orchestrator, such as `openJiraBugs`. Stop and ask on the `stage-failure` gate if any check fails. Do not ask for sign-off while a check fails.
 
 1. `storyId` and `workflowId` match across all input artifacts.
 2. The latest execution round has `Status` = `COMPLETED`, every automated case is `PASSED`, and no case is `NOT_RUN`.
@@ -34,7 +34,7 @@ Run every check yourself with the tools before presenting the sign-off summary. 
 6. `07-signoff/signoff.json` does not already exist with `Status` = `COMPLETED`. If it does, report that the story was already signed off and stop.
 
 ## Manual Approval
-Present a short sign-off summary to the user and return the `signoff-approval` gate for explicit approval. The summary includes:
+Present a short sign-off summary to the user and ask on the `signoff-approval` gate for explicit approval. The summary includes:
 
 - Story key and title.
 - Each Qase case with its test result.
@@ -43,16 +43,16 @@ Present a short sign-off summary to the user and return the `signoff-approval` g
 - Pull request URL and branch.
 - Any notes, such as deferred review findings.
 
-Ask for one of three answers: approve and close the story, do not close (the user will decide), or request changes. Close the story only on explicit approval. Never approve on the user's behalf. If the user asks for changes, stop and report them to the orchestrator.
+Ask for one of three answers: approve and close the story, do not close (the user will decide), or request changes. Close the story only on explicit approval. Never approve on the user's behalf. If the user asks for changes, record them in `pendingDecision`, keep `Status` as `CURRENT`, and stop.
 
 ## Jira Update
 Run these steps in order after approval. Stop on the first failure.
 
 1. Add a comment to the story with `addOrEditJiraIssueComment`. Include the details in the Comment Format below.
-2. Find the transition that moves the story to Done using the Jira tools (`getJiraIssue` shows the current status and the available transitions). Move the story to it with `transitionJiraIssue`. If no Done transition exists, stop and return the `transition-failure` gate.
+2. Find the transition that moves the story to Done using the Jira tools (`getJiraIssue` shows the current status and the available transitions). Move the story to it with `transitionJiraIssue`. If no Done transition exists, stop and ask on the `transition-failure` gate.
 3. Read the story back and confirm its status is Done.
 
-If the comment succeeds but the transition fails, keep `Status` as `CURRENT`, record the error, and return the `transition-failure` gate for whether to retry the transition or close the story manually.
+If the comment succeeds but the transition fails, keep `Status` as `CURRENT`, record the error, and ask on the `transition-failure` gate for whether to retry the transition or close the story manually.
 
 ### Comment Format
 Write the comment as plain text with these sections:
@@ -97,7 +97,7 @@ Field rules:
 - `jiraCommentId`: The ID returned by Jira. `null` if the comment was not added.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT` with a `pendingQuestion`, ask the user with `ask_user` (one question per call), then record the answer as `pendingDecision`.
 
 Gates for this agent: `signoff-approval` (approve and close, do not close, or request changes), `transition-failure` (no Done transition, or transition failed after the comment).
 
@@ -113,5 +113,5 @@ Do not:
 ## Memory
 Follow the Memory Contract in the `agent-workflow-contract` skill.
 
-## Output to the Orchestrator
-Return the `Status`, the artifact path, the story key, and the final story status. If the sign-off was declined, return `CURRENT` with the reason.
+## Completion Response
+Report the `Status`, the artifact path, the story key, and the final story status. If the sign-off was declined, keep `CURRENT` and state the reason.

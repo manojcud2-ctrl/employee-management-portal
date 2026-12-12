@@ -67,7 +67,7 @@ Validate before proceeding:
 7. Never generate or modify workflow IDs.
 8. Do not retrieve Jira information independently.
 
-If the artifact is incomplete or invalid, return the `artifact-conflict` gate and continue from the `pendingDecision`.
+If the artifact is incomplete or invalid, ask on the `artifact-conflict` gate and continue from the recorded `pendingDecision`.
 
 ## Knowledge Sources
 Use these project documents when available:
@@ -214,7 +214,7 @@ If the push fails, or the GitHub PR creation fails for any reason (including 403
 1. Keep the pushed branch and set `Status` to `CURRENT` in the artifact, with `pullRequestUrl` set to `null`.
 2. Return the `pull-request-creation` gate so the user creates the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
 3. Wait for the user to reply with the PR URL. When the URL is provided, validate that it points to the same repository and branch, record it in `pullRequestUrl`, and set `Status` to `COMPLETED`.
-4. If the user does not provide a URL, return the `pull-request-creation` gate again. Keep `Status` as `CURRENT` only until the user gives a URL or explicitly decides to leave the PR unopened.
+If the user does not provide a URL, ask the `pull-request-creation` question again. Keep `Status` as `CURRENT` only until the user gives a URL or explicitly decides to leave the PR unopened.
 
 Do not merge the pull request, request reviews, or push further commits to it unless the user asks. Never claim a PR exists without a URL, either returned by GitHub or provided by the user.
 
@@ -226,7 +226,7 @@ The designated artifact is:
 Before generating or writing:
 
 1. Check whether the artifact already exists.
-2. If it exists, verify that `storyId` and `workflowId` match the input. If either differs, return the `artifact-conflict` gate. Never overwrite it.
+2. If it exists, verify that `storyId` and `workflowId` match the input. If either differs, ask the user on the `artifact-conflict` gate. Never overwrite it.
 3. Preserve confirmed script paths and implementation statuses.
 4. Inspect existing automation files before modifying them. If a script already maps to the same Qase case ID, reuse it rather than creating a duplicate.
 5. Modify only files required by the approved plan and the automation artifact. Do not modify the Test Designer artifact, the Story Analyst artifact, or unrelated files. Do not overwrite user-maintained automation code.
@@ -274,8 +274,7 @@ Never mark the workflow `COMPLETED` while an automation-eligible case is blocked
 ## Conversation Continuity
 Do not end processing before the workflow reaches `COMPLETED` or `FAILED`, unless the user explicitly asks to stop.
 
-- Approvals and clarifications are gates: return `CURRENT` with a `pendingQuestion` (see Human Gates) and stop. The caller asks the user and re-invokes you with `pendingDecision`.
-- Never end the run in plain text to wait for input. Return the gate instead of a partial report.
+- Approvals and clarifications are gates: set `CURRENT` with a `pendingQuestion` (see Human Gates), ask the user with `ask_user` (one question per call), record the answer as `pendingDecision`, and then continue. "Return the gate" in this file means exactly that. Never end the run in plain text to wait for input.
 - A user instruction to drop scenarios or cases is a scope change. Update the artifact and continue with what remains.
 
 ## Validation and Boundaries
