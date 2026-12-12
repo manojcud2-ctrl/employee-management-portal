@@ -65,6 +65,7 @@ Gate names:
 | `automation-plan-approval` | 3 | First automation plan (round 1 only) |
 | `automation-clarification` | 3 | Contradictory input or changes to approved steps |
 | `pull-request-creation` | 3 | The pull request could not be opened; the user creates it and provides the URL |
+| `branch-push` | 3 | The branch could not be pushed to `origin`; the user pushes it and confirms |
 | `execution-failure-decision` | 4 | Actual application failure: fix and re-run, or stop |
 | `revision-plan-approval` | 3 | First review revision plan (round 1 only) |
 | `review-approval` | 5 | Final APPROVE of the pull request |

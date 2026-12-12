@@ -8,7 +8,7 @@
     "noExtraKeys": true
   },
   "optionalKeys": ["pendingQuestion", "pendingDecision"],
-  "gates": ["automation-plan-approval", "pull-request-creation", "automation-clarification", "artifact-conflict", "stage-failure"],
+  "gates": ["automation-plan-approval", "branch-push", "pull-request-creation", "automation-clarification", "artifact-conflict", "stage-failure"],
   "example": {
     "storyId": "EMP-3",
     "workflowId": "wf-12345",

@@ -203,13 +203,19 @@ After generating the scripts and the artifact, and after static checks pass:
 
 1. Stage only the files from the approved plan and `artifacts/{workflowId}/03-automation/automation.json`. Do not stage unrelated files or other artifacts.
 2. Commit with a message such as `test(EMP-3): add Playwright automation for approved Qase cases`, including the Co-authored-by trailer.
-3. Push the branch to `origin`.
+3. Push the branch to `origin`. This step is mandatory: do not open a pull request or report the run as complete until the push succeeds, or the user has pushed the branch and confirmed it through the `branch-push` gate.
 4. Open a pull request with base `main` and head set to the branch name created above:
    - Title: `EMP-3: Playwright automation` (story ID first).
    - Body: story ID, workflow ID, the Qase case IDs covered, scripts added or changed, the static checks run, and any blockers or non-automated cases.
 5. Record the branch name and PR URL in the artifact.
 
-If the push fails, or the GitHub PR creation fails for any reason (including 403 or an enterprise or organization policy error), do not retry with other tools or credentials. Instead:
+If the push fails (including 403 or any permission error), do not retry with other tools or credentials. Instead:
+
+1. Keep the local branch with the commit, set `Status` to `CURRENT` in the artifact, and keep `pullRequestUrl` set to `null`.
+2. Return the `branch-push` gate. Ask the user to push the branch from their own terminal (`git push -u origin <branchName>`), and include the branch name and the exact error message in the request.
+3. Wait for the user's confirmation. When the user confirms the push, verify it with `git ls-remote origin <branchName>`. If the branch is not on `origin`, ask the `branch-push` question again. Only then continue to step 4 of the push sequence (open the PR).
+
+If the GitHub PR creation fails for any reason (including 403 or an enterprise or organization policy error), do not retry with other tools or credentials. Instead:
 
 1. Keep the pushed branch and set `Status` to `CURRENT` in the artifact, with `pullRequestUrl` set to `null`.
 2. Return the `pull-request-creation` gate so the user creates the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
@@ -312,6 +318,7 @@ Follow the Human Gates protocol in the `agent-workflow-contract` skill.
 Gates for this agent:
 - `automation-plan-approval`: first automation plan (before any code change).
 - `revision-plan-approval`: first revision plan of a review loop (round 1 only).
+- `branch-push`: the branch could not be pushed to `origin`; the user pushes it and confirms.
 - `pull-request-creation`: the PR could not be opened; the user creates it and provides the URL.
 - `automation-clarification`: contradictory input or changes to approved steps.
 - `artifact-conflict`: existing artifact identifiers conflict with this run.
