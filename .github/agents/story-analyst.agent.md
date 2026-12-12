@@ -100,7 +100,7 @@ If gaps or assumptions remain:
 
 1. Save the artifact with `Status` = `CURRENT`.
 2. Present the unresolved items to the user.
-3. Ask focused clarification questions. Put all of them, and the approval request, in one `pendingQuestion` return.
+3. Ask focused clarification questions. Return one question per `pendingQuestion`; the remaining questions wait for later returns.
 4. Update the artifact using the user's responses.
 5. Request explicit approval when no unresolved items remain.
 

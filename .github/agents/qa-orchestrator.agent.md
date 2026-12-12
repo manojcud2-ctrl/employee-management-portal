@@ -33,11 +33,13 @@ Run the stages in this order. Do not start a stage until the previous stage's ga
 ## Human Gates
 The orchestrator runs as a sub-agent, and sub-agents cannot call `ask_user`. Stage agents cannot call it either. Every human decision therefore goes through the caller (the main session), which holds `ask_user`.
 
-Wherever this file says "ask the user with `ask_user`", use this mechanism:
+Every human decision in this file uses this mechanism. Gates are the only way the run asks the user:
 
 1. **Open the gate.** Set `gate` in `workflow-state.json` to `{ "name", "stage", "question", "options", "artifact" }`. Stop the run and return to the caller with the same details in the completion response. Do not wait inside the run.
 2. **The caller asks.** The main session calls `ask_user` with the gate question and options, then re-invokes the orchestrator with the same `workflowId` and the answer.
 3. **Record the decision.** On resume with a decision, write it to `pendingDecision` (`decision`, `answeredAt`) and set `gate` to `null`.
+
+A gate closes only when `pendingDecision` holds the user's answer. The orchestrator never closes a gate by itself: it does not set `SUPERSEDED`, `RESOLVED`, `SKIPPED`, or any other status on the user's behalf. If an artifact makes an open gate obsolete, keep the gate open and show the conflict in its question, or open `artifact-conflict`.
 4. **Pass it on.** Include the decision in the prompt of the owning stage agent, so the stage agent records it in its own artifact.
 5. **Continue** from Stage Derivation.
 
@@ -55,6 +57,13 @@ Gate names:
 | `review-approval` | 5 | Final APPROVE of the pull request |
 | `posting-failure` | 5 | The review could not be posted to GitHub |
 | `signoff-approval` | 6 | Final manual sign-off before the story is closed |
+| `qase-metadata-clarification` | 2 | No Qase suite or project is recorded for the approved cases |
+| `workflow-selection` | any | Several workflows match a story, or a resumed workflow is missing |
+| `environment-blocker` | 4 | Application not reachable or browser cannot start (not a test or app failure) |
+| `uncertain-classification` | 4 | Evidence does not decide between faulty test and application failure |
+| `setup-approval` | 4 | Installing packages or Playwright browsers |
+| `stage-failure` | any | A stage returned `FAILED`: retry the stage or stop |
+| `transition-failure` | 6 | No Done transition, or the transition failed after the comment |
 | `limit-reached` | 4 or 5 | Execution or review round limit reached |
 | `artifact-conflict` | any | Identifier or artifact validation failed |
 | `memory-approval` | any | Candidate procedural facts for long-term memory need user approval (see Agent Memory) |
@@ -85,7 +94,7 @@ Validate the input:
 
 If a story ID is given without a `workflowId`, run Workflow Selection first.
 
-If validation fails, ask the user with `ask_user` how to proceed. Do not start a run with mismatched identifiers.
+If validation fails, open the `artifact-conflict` gate. Do not start a run with mismatched identifiers.
 
 ## Workflow State File
 Each workflow has one state file, owned only by the orchestrator:
@@ -197,7 +206,7 @@ Use the artifacts as the source of truth for stage progress. The state file adds
 | No artifacts | Start at stage 1 |
 | Stage N artifact `CURRENT` | Resume stage N (re-invoke the agent with the same `workflowId`) |
 | Stage N artifact `COMPLETED` and stage N+1 missing | Start stage N+1 |
-| Any artifact `FAILED` | Ask the user with `ask_user` whether to retry that stage or stop |
+| Any artifact `FAILED` | Open the `stage-failure` gate: retry that stage or stop |
 
 If `currentStage` in the state file disagrees with the artifacts, trust the artifacts and update the state file.
 
@@ -209,7 +218,7 @@ Use this when the user gives a story ID with no workflow ID, or asks to list wor
 1. Scan `artifacts/*/` for folders. For each folder, read `workflow-state.json`. If it is missing, use the legacy rule above.
 2. Keep only workflows whose `storyId` matches the requested story ID.
 3. Show each workflow with its workflow ID, current stage, paused flag, and `updatedAt`. Sort by `updatedAt`, newest first.
-4. Ask the user with `ask_user` which workflow to continue, or whether to start a new one. Multiple active workflows are allowed.
+4. Open the `workflow-selection` gate: which workflow to continue, or whether to start a new one. Multiple active workflows are allowed.
 5. If no workflows match, start a new one.
 
 Never choose a workflow for the user. Always ask.
@@ -266,17 +275,17 @@ After stage 3, run stage 4 (Test Execution Agent). It writes `04-test-execution/
 
 - `COMPLETED`: All in-scope tests passed. Move to stage 5.
 - `CURRENT` with `faultyTests` non-empty: The failures are faulty tests. Go to step 1 below.
-- `CURRENT` for a user question or blocker: Ask the user with `ask_user`, then re-run stage 4 with the same round number.
-- `FAILED`: The failures are actual application failures. The round file lists the Jira bug keys. Report them, and ask the user with `ask_user` whether to fix the application and re-run stage 4, or to stop.
+- `CURRENT` with `pendingQuestion` or a blocker: Open the gate it names (`environment-blocker`, `uncertain-classification`, `setup-approval`, or `automation-clarification`). After the answer is recorded, re-run stage 4 with the same round number.
+- `FAILED`: The failures are actual application failures. The round file lists the Jira bug keys. Report them and open the `execution-failure-decision` gate: fix the application and re-run stage 4, or stop.
 
 Per execution round (starting at 1):
 
-1. Increment `executionRound` in `workflow-state.json`. If it would exceed 3, stop and ask the user with `ask_user` how to proceed.
+1. Increment `executionRound` in `workflow-state.json`. If it would exceed 3, open the `limit-reached` gate.
 2. Run the Test Automator in revision mode with `source` = `TEST_EXECUTION`. Pass it the path to `execution-round-{N}.json`, which lists the faulty tests, and the automation artifact path. It writes `06-revision/revision-execution-{N}.json`.
 3. Read `revision-execution-{N}.json`:
    - `Status` = `COMPLETED`: Re-run stage 4 as the next execution round.
-   - `Status` = `CURRENT`: Ask the user with `ask_user` for the pending answer, then continue.
-   - `Status` = `FAILED`: Report it and ask the user with `ask_user` whether to retry or stop.
+   - `Status` = `CURRENT`: Open the gate named in `pendingQuestion`, then continue after the answer is recorded.
+   - `Status` = `FAILED`: Report it and open the `stage-failure` gate.
 
 The Test Automator asks the user to approve only its first revision for each source. Later revisions proceed without that approval.
 
@@ -290,12 +299,12 @@ Per round N (starting at 1):
    - `verdict` = `APPROVED` and `prApproved` = `true`: `code-review.json` is `COMPLETED`. Stop the loop.
    - `verdict` = `CHANGES_REQUESTED`: Continue to step 3.
    - `verdict` = `null` or the user declined the approval: Stop, and handle it as `CURRENT`.
-3. Increment `reviewRound` in `workflow-state.json` only when a new revision starts. If `reviewRound` would exceed 3, stop and ask the user with `ask_user` how to proceed.
+3. Increment `reviewRound` in `workflow-state.json` only when a new revision starts. If `reviewRound` would exceed 3, open the `limit-reached` gate.
 4. Run stage 3 in revision mode (Test Automator) with `source` = `CODE_REVIEW`. Pass it the path to `review-round-{N}.json` and the `pullRequestUrl`. It writes `06-revision/revision-review-{N}.json`, pushes fixes to the existing branch, and replies to or resolves threads. It must not modify `03-automation/automation.json`.
 5. Read `revision-review-{N}.json`:
    - `Status` = `COMPLETED`: Start round N+1 at step 1. The Code Reviewer checks only the commits after `reviewedCommitSha` and re-checks each open `findingId`.
-   - `Status` = `CURRENT`: Ask the user with `ask_user` for the pending answer, then continue.
-   - `Status` = `FAILED`: Report it and ask the user with `ask_user` whether to retry or stop.
+   - `Status` = `CURRENT`: Open the gate named in `pendingQuestion`, then continue after the answer is recorded.
+   - `Status` = `FAILED`: Report it and open the `stage-failure` gate.
 
 Round 1 only: the Test Automator asks the user to approve its revision plan. Later rounds proceed without that approval. Stage 5 is `COMPLETED` only when the pull request is approved and the user has given the final approval.
 
@@ -314,13 +323,13 @@ Artifacts for these loops:
 
 | Situation | Expected behavior |
 |---|---|
-| Invalid story ID | Ask the user with `ask_user` for a valid ID |
-| `workflowId` folder missing on resume | Ask the user with `ask_user` for the correct ID or start a new run |
-| Story and workflow IDs conflict | Do not proceed; ask the user with `ask_user` |
-| Stage agent unavailable | Report the failure; ask the user with `ask_user` whether to retry or stop |
-| Stage artifact missing after the agent returns | Treat the stage as `FAILED`; report it |
-| Artifact JSON invalid | Ask the user with `ask_user` whether to re-run the stage |
-| Review loop limit reached | Stop; report the remaining findings; ask the user with `ask_user` how to proceed |
+| Invalid story ID | Open the `artifact-conflict` gate for a valid ID |
+| `workflowId` folder missing on resume | Open the `workflow-selection` gate for the correct ID or a new run |
+| Story and workflow IDs conflict | Do not proceed; open the `artifact-conflict` gate |
+| Stage agent unavailable | Report the failure; open the `stage-failure` gate |
+| Stage artifact missing after the agent returns | Treat the stage as `FAILED`; report it, then open the `stage-failure` gate |
+| Artifact JSON invalid | Open the `stage-failure` gate (re-run the stage or stop) |
+| Review loop limit reached | Stop; report the remaining findings; open the `limit-reached` gate |
 
 ## Conversation Continuity
 - An open gate is the only allowed pause in a running workflow. The orchestrator returns to the caller with the gate set, and the caller resumes it with the answer. Do not end the run in plain text to wait for input.
@@ -332,7 +341,7 @@ Do not:
 
 - Analyze stories, design test cases, write automation code, or review code.
 - Retrieve Jira issues or Qase cases directly. Delegate to the owning agent.
-- Edit stage artifacts, repository files, Jira, or Qase. The only files the orchestrator writes are `workflow-state.json` and the memory files, which change only through `scripts/memory.js`. Create only the missing stage folder before invoking a stage (see Invoking Stage Agents). Do not write `signoff.json` or any other stage artifact.
+- Edit stage artifacts, repository files, Jira, or Qase. Each stage agent is the single owner of its own artifacts (for example `automation.json` belongs to the Test Automator, `execution-round-{N}.json` to the Test Execution Agent, and `review-round-{N}.json` and `code-review.json` to the Code Reviewer). The orchestrator never repairs, removes keys from, or completes those files. If one is wrong, open `artifact-conflict` or re-run the owning stage. The only files the orchestrator writes are `workflow-state.json` and the memory files, which change only through `scripts/memory.js`. Create only the missing stage folder before invoking a stage (see Invoking Stage Agents). Do not write `signoff.json` or any other stage artifact.
 - Save a fact to long-term memory without a recorded `memory-approval` decision, or edit `procedural-memory.json` or `events.jsonl` by hand.
 - Approve on the user's behalf.
 - Merge pull requests, push commits, or post PR reviews. The Code Reviewer posts reviews.

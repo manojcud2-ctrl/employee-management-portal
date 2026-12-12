@@ -27,7 +27,8 @@ function gradeArtifact(artifact, fixture, spec) {
   const missing = spec.requiredKeys.filter((key) => !keys.includes(key));
   if (missing.length) fail(`missing keys: ${missing.join(', ')}`);
   if (spec.rules.noExtraKeys) {
-    const extra = keys.filter((key) => !spec.requiredKeys.includes(key));
+    const allowed = [...spec.requiredKeys, ...(spec.optionalKeys || [])];
+    const extra = keys.filter((key) => !allowed.includes(key));
     if (extra.length) fail(`extra keys: ${extra.join(', ')}`);
   }
   const forbidden = (spec.forbiddenKeys || []).filter((key) => keys.includes(key));

@@ -3,14 +3,15 @@
   "artifactPath": "artifacts/{workflowId}/02-test-design/test-design.json",
   "requiredKeys": ["storyId", "workflowId", "Status", "title", "scenarios", "coverageGaps", "summary"],
   "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
-  "allowedCreationStatus": ["PENDING", "REVIEW_PENDING", "CREATED", "FAILED", "CLARIFICATION_REQUIRED"],
+  "allowedCreationStatus": ["PENDING", "REVIEW_PENDING", "CREATED", "FAILED", "CLARIFICATION_REQUIRED", "DROPPED"],
   "allowedTestType": ["POSITIVE", "NEGATIVE", "BOUNDARY"],
   "rules": {
     "noExtraKeys": true,
     "neverFabricateQaseIds": true
   },
+  "optionalKeys": ["pendingQuestion", "pendingDecision"],
   "forbiddenKeys": ["requirementIds", "preconditions", "steps", "expectedResults"],
-  "gates": ["test-design-approval"],
+  "gates": ["test-design-approval", "qase-metadata-clarification"],
   "example": {
     "storyId": "EMP-1",
     "workflowId": "wf-12345",

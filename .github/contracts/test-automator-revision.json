@@ -11,7 +11,8 @@
     "neverOverwriteEarlierRevision": true,
     "staticChecksOnly": true
   },
-  "gates": ["revision-user-question"],
+  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "gates": ["revision-plan-approval", "stage-failure"],
   "example": {
     "storyId": "EMP-3",
     "workflowId": "wf-12345",

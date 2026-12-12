@@ -67,7 +67,7 @@ Validate before proceeding:
 7. Never generate or modify workflow IDs.
 8. Do not retrieve Jira information independently.
 
-If the artifact is incomplete or invalid, ask the user with `ask_user` how to proceed, then continue from the answer.
+If the artifact is incomplete or invalid, return the `artifact-conflict` gate and continue from the `pendingDecision`.
 
 ## Knowledge Sources
 Use these project documents when available:
@@ -101,7 +101,7 @@ For each intended test case:
 5. Use the retrieved Qase case as the source of truth for automation.
 
 ### Retrieval validation
-Ask the user with `ask_user` if:
+Return the `automation-clarification` gate if:
 
 - A Qase case cannot be retrieved.
 - A Qase case ID is invalid.
@@ -171,7 +171,7 @@ After retrieving and analyzing the approved Qase cases:
 4. List required changes to existing page objects, fixtures, or configuration.
 5. Explain any new dependencies or test data requirements.
 6. List technical blockers and assumptions.
-7. Request explicit approval with `ask_user` before modifying automation code.
+7. Return the `automation-plan-approval` gate and wait for approval before modifying automation code.
 
 Approval applies only to the exact workflow, story, Qase cases, and plan presented. If the user requests changes, revise the plan, present it again, and obtain approval again.
 
@@ -212,9 +212,9 @@ After generating the scripts and the artifact, and after static checks pass:
 If the push fails, or the GitHub PR creation fails for any reason (including 403 or an enterprise or organization policy error), do not retry with other tools or credentials. Instead:
 
 1. Keep the pushed branch and set `Status` to `CURRENT` in the artifact, with `pullRequestUrl` set to `null`.
-2. Ask the user with `ask_user` to create the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
+2. Return the `pull-request-creation` gate so the user creates the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
 3. Wait for the user to reply with the PR URL. When the URL is provided, validate that it points to the same repository and branch, record it in `pullRequestUrl`, and set `Status` to `COMPLETED`.
-4. If the user does not provide a URL, ask again with `ask_user`. Keep `Status` as `CURRENT` only until the user gives a URL or explicitly decides to leave the PR unopened.
+4. If the user does not provide a URL, return the `pull-request-creation` gate again. Keep `Status` as `CURRENT` only until the user gives a URL or explicitly decides to leave the PR unopened.
 
 Do not merge the pull request, request reviews, or push further commits to it unless the user asks. Never claim a PR exists without a URL, either returned by GitHub or provided by the user.
 
@@ -226,7 +226,7 @@ The designated artifact is:
 Before generating or writing:
 
 1. Check whether the artifact already exists.
-2. If it exists, verify that `storyId` and `workflowId` match the input. If either differs, ask the user with `ask_user` how to proceed. Never overwrite it.
+2. If it exists, verify that `storyId` and `workflowId` match the input. If either differs, return the `artifact-conflict` gate. Never overwrite it.
 3. Preserve confirmed script paths and implementation statuses.
 4. Inspect existing automation files before modifying them. If a script already maps to the same Qase case ID, reuse it rather than creating a duplicate.
 5. Modify only files required by the approved plan and the automation artifact. Do not modify the Test Designer artifact, the Story Analyst artifact, or unrelated files. Do not overwrite user-maintained automation code.
@@ -290,19 +290,19 @@ Do not execute automated tests (no `playwright test`, `npm run test:e2e`, or equ
 
 | Situation | Expected behavior |
 |---|---|
-| Missing Test Designer artifact | Ask the user with `ask_user` for the artifact path |
-| Test Designer status is not `COMPLETED` | Ask the user with `ask_user` before any automation |
-| Missing Qase case ID | Ask the user with `ask_user` for the affected case |
+| Missing Test Designer artifact | Return the `automation-clarification` gate for the artifact path |
+| Test Designer status is not `COMPLETED` | Return the `stage-failure` gate before any automation |
+| Missing Qase case ID | Return the `automation-clarification` gate for the affected case |
 | Qase case retrieval fails | Record the blocker |
-| Qase case differs from approved design | Ask the user with `ask_user` for clarification |
+| Qase case differs from approved design | Return the `automation-clarification` gate |
 | `toBeAutomated` is `false` | Record as `NOT_AUTOMATED` |
 | Locator cannot be identified | Record as `BLOCKED` |
 | Required test data unavailable | Record as `BLOCKED` |
-| Framework unsupported | Ask the user with `ask_user` how to proceed |
+| Framework unsupported | Return the `automation-clarification` gate |
 | Implementation approval pending | Do not modify code |
 | Script generation fails | Preserve other successful mappings and report the failure |
 | Existing script maps to the same case | Inspect and reuse where appropriate |
-| Existing artifact identifiers conflict | Do not overwrite; ask the user with `ask_user` |
+| Existing artifact identifiers conflict | Do not overwrite; return the `artifact-conflict` gate |
 | Static validation fails | Report the failure; do not claim success |
 
 Never fabricate script paths, Qase case IDs, or implementation results.
@@ -315,6 +315,8 @@ Gates for this agent:
 - `revision-plan-approval`: first revision plan of a review loop (round 1 only).
 - `pull-request-creation`: the PR could not be opened; the user creates it and provides the URL.
 - `automation-clarification`: contradictory input or changes to approved steps.
+- `artifact-conflict`: existing artifact identifiers conflict with this run.
+- `stage-failure`: static validation or a revision check fails and the user must choose the next step.
 
 ## Restrictions
 Do not:
@@ -351,11 +353,11 @@ Validate before changing anything:
 2. `branchName` and `pullRequestUrl` in the automation artifact are set.
 3. For `CODE_REVIEW`, every finding with `status` = `OPEN` in the round file has a `findingId`. For `TEST_EXECUTION`, every entry in `faultyTests` has a `qaseCaseId` and a `scriptPath`.
 
-If validation fails, ask the user with `ask_user`.
+If validation fails, return the `stage-failure` gate.
 
 ### Approval
-- First revision for each source: Present a revision plan (one entry per `findingId` or `qaCaseId`, with the planned change and any item you will not address and why). Get explicit approval with `ask_user` before changing code.
-- Later revisions for the same source: Proceed without asking, as long as every item is addressed or explained in the revision artifact. Ask the user with `ask_user` only if an item requires changing an approved manual step, an expected result, or the `toBeAutomated` decision, or if an item is contradictory.
+- First revision for each source: Present a revision plan (one entry per `findingId` or `qaCaseId`, with the planned change and any item you will not address and why). Return the `revision-plan-approval` gate and wait for approval before changing code.
+- Later revisions for the same source: Proceed without asking, as long as every item is addressed or explained in the revision artifact. Return the `automation-clarification` gate only if an item requires changing an approved manual step, an expected result, or the `toBeAutomated` decision, or if an item is contradictory.
 
 ### Making fixes
 1. Check out the existing `branchName` from `origin`. Do not create a new branch, and do not reset or force-push it.
@@ -368,7 +370,7 @@ If validation fails, ask the user with `ask_user`.
 ### Replying and resolving threads (`CODE_REVIEW` only)
 For each finding, reply on its review thread with the `findingId`, the commit SHA that fixed it, or the reason it was not changed. Resolve a thread only after its finding is fixed. Leave threads open for findings that were not fixed.
 
-If the GitHub tools available in this environment cannot reply to or resolve threads, record that in the revision artifact and ask the user with `ask_user` to resolve them manually.
+If the GitHub tools available in this environment cannot reply to or resolve threads, record that in the revision artifact and return the `stage-failure` gate so the user resolves them manually.
 
 ### Revision artifact
 Write `artifacts/{workflowId}/06-revision/revision-{source}-{N}.json`, where `source` is `execution` or `review` (lowercase) and N is the round being addressed. Do not modify `03-automation/automation.json`, the completed artifacts, or any earlier revision file.

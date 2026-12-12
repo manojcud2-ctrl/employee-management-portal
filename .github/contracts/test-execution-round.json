@@ -1,15 +1,16 @@
 {
   "stage": "test-execution",
   "artifactPath": "artifacts/{workflowId}/04-test-execution/execution-round-{N}.json",
-  "requiredKeys": ["storyId", "workflowId", "executionRound", "scope", "branchName", "pullRequestUrl", "specFiles", "command", "reportPath", "Status", "totals", "results"],
+  "requiredKeys": ["storyId", "workflowId", "executionRound", "scope", "branchName", "pullRequestUrl", "specFiles", "command", "reportPath", "Status", "totals", "results", "faultyTests", "blockers"],
+  "optionalKeys": ["pendingQuestion", "pendingDecision"],
   "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
-  "allowedOutcome": ["PASSED", "FAILED", "NOT_RUN"],
-  "allowedClassification": ["FAULTY_TEST", "ACTUAL_FAILURE", null],
+  "allowedOutcome": ["PASSED", "FAILED", "SKIPPED", "NOT_RUN"],
+  "allowedClassification": ["FAULTY_TEST", "ACTUAL_FAILURE", "UNCERTAIN", null],
   "rules": {
     "noExtraKeys": true,
     "neverOverwriteRoundFile": true
   },
-  "gates": [],
+  "gates": ["environment-blocker", "uncertain-classification", "setup-approval", "stage-failure"],
   "example": {
     "storyId": "EMP-1",
     "workflowId": "wf-12345",
@@ -22,6 +23,8 @@
     "reportPath": "artifacts/wf-12345/04-test-execution/playwright-results-1.json",
     "Status": "FAILED",
     "totals": { "total": 3, "passed": 2, "failed": 1, "skipped": 0 },
+    "faultyTests": [],
+    "blockers": [],
     "results": [
       {
         "qaseCaseId": 10,
@@ -30,6 +33,7 @@
         "outcome": "PASSED",
         "classification": null,
         "bugKey": null,
+        "bugUrl": null,
         "errorExcerpt": null
       },
       {
@@ -39,6 +43,7 @@
         "outcome": "FAILED",
         "classification": "ACTUAL_FAILURE",
         "bugKey": "EMP-45",
+        "bugUrl": "https://example.atlassian.net/browse/EMP-45",
         "errorExcerpt": "Expected 4, received 5"
       }
     ]

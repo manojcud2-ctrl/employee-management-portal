@@ -24,7 +24,7 @@ The QA Orchestrator provides:
 - `artifacts/{workflowId}/06-revision/` (read-only), if it exists.
 
 ## Pre-Checks
-Run every check yourself with the tools before presenting the sign-off summary. Do not rely on values written by other agents or the orchestrator, such as `openJiraBugs`. Stop and ask the user with `ask_user` if any check fails. Do not ask for sign-off while a check fails.
+Run every check yourself with the tools before presenting the sign-off summary. Do not rely on values written by other agents or the orchestrator, such as `openJiraBugs`. Stop and return the `stage-failure` gate if any check fails. Do not ask for sign-off while a check fails.
 
 1. `storyId` and `workflowId` match across all input artifacts.
 2. The latest execution round has `Status` = `COMPLETED`, every automated case is `PASSED`, and no case is `NOT_RUN`.
@@ -34,7 +34,7 @@ Run every check yourself with the tools before presenting the sign-off summary. 
 6. `07-signoff/signoff.json` does not already exist with `Status` = `COMPLETED`. If it does, report that the story was already signed off and stop.
 
 ## Manual Approval
-Present a short sign-off summary to the user and ask for explicit approval with `ask_user`. The summary includes:
+Present a short sign-off summary to the user and return the `signoff-approval` gate for explicit approval. The summary includes:
 
 - Story key and title.
 - Each Qase case with its test result.
@@ -49,10 +49,10 @@ Ask for one of three answers: approve and close the story, do not close (the use
 Run these steps in order after approval. Stop on the first failure.
 
 1. Add a comment to the story with `addOrEditJiraIssueComment`. Include the details in the Comment Format below.
-2. Find the transition that moves the story to Done using the Jira tools (`getJiraIssue` shows the current status and the available transitions). Move the story to it with `transitionJiraIssue`. If no Done transition exists, stop and ask the user with `ask_user`.
+2. Find the transition that moves the story to Done using the Jira tools (`getJiraIssue` shows the current status and the available transitions). Move the story to it with `transitionJiraIssue`. If no Done transition exists, stop and return the `transition-failure` gate.
 3. Read the story back and confirm its status is Done.
 
-If the comment succeeds but the transition fails, keep `Status` as `CURRENT`, record the error, and ask the user with `ask_user` whether to retry the transition or close the story manually.
+If the comment succeeds but the transition fails, keep `Status` as `CURRENT`, record the error, and return the `transition-failure` gate for whether to retry the transition or close the story manually.
 
 ### Comment Format
 Write the comment as plain text with these sections:

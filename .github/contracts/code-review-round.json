@@ -8,7 +8,8 @@
     "noExtraKeys": true,
     "oneFilePerRound": true
   },
-  "gates": ["posting-failure"],
+  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "gates": ["review-approval", "posting-failure"],
   "example": {
     "storyId": "EMP-1",
     "workflowId": "wf-12345",
