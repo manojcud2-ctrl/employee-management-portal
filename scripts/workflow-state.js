@@ -7,7 +7,8 @@
 //
 // Usage:
 //   node scripts/workflow-state.js sync <workflow-dir>                    write workflow-state.json
-//   node scripts/workflow-state.js check <workflow-dir>                   exit 1 when the file has drifted
+//   node scripts/workflow-state.js check <workflow-dir>                   exit 1 when the file has drifted or a completed stage has no episode
+//   node scripts/workflow-state.js next <workflow-dir>                    print the next stage, its agent, and memoryContext (read-only)
 //   node scripts/workflow-state.js pause <workflow-dir> <reason>
 //   node scripts/workflow-state.js resume <workflow-dir>
 //   node scripts/workflow-state.js mirror <workflow-dir> <stage-artifact-relative-path>
@@ -17,6 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkReviewLoop } = require('./guardrails');
+const { searchMemory, readEpisodes, normalizeStage } = require('./memory');
 
 const STATE_FILE = 'workflow-state.json';
 const REQUIRED_KEYS = ['workflowId', 'storyId', 'createdAt', 'updatedAt', 'paused', 'pausedAt', 'pauseReason',
@@ -38,6 +40,16 @@ const ARTIFACTS = {
 const EXECUTION_ROUND = /^execution-round-(\d+)\.json$/;
 const REVIEW_ROUND = /^review-round-(\d+)\.json$/;
 const REVISION_ROUND = /^revision-review-(\d+)\.json$/;
+
+// Agent names match the orchestrator's stage table. keywords feed the memory search.
+const STAGE_PLAN = [
+  { stage: 1, agent: 'Story Analyst', keywords: ['story', 'acceptance', 'criteria', 'jira'], inputArtifact: null },
+  { stage: 2, agent: 'Test Designer', keywords: ['test', 'design', 'scenario', 'qase'], inputArtifact: ARTIFACTS.story },
+  { stage: 3, agent: 'Test Automator', keywords: ['playwright', 'automation', 'page', 'fixture'], inputArtifact: ARTIFACTS.design },
+  { stage: 4, agent: 'Test Execution Agent', keywords: ['execution', 'playwright', 'run', 'failure'], inputArtifact: ARTIFACTS.automation },
+  { stage: 5, agent: 'Code Reviewer', keywords: ['review', 'pull', 'request', 'finding'], inputArtifact: ARTIFACTS.execution },
+  { stage: 6, agent: 'QA Signoff', keywords: ['signoff', 'approval', 'review'], inputArtifact: ARTIFACTS.codeReview },
+];
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
@@ -190,7 +202,42 @@ function check(dir) {
   if (historyOf(existing.history) !== historyOf(derived.history)) {
     findings.push({ type: 'state-drift', match: 'history does not match the stage artifacts; run sync' });
   }
+  const episodes = readEpisodes(dir);
+  for (const plan of STAGE_PLAN) {
+    if (!isStageComplete(dir, plan.stage)) continue;
+    const recorded = episodes.some((event) => normalizeStage(event.stage) === normalizeStage(plan.agent));
+    if (!recorded) {
+      findings.push({
+        type: 'memory-episode-missing',
+        match: `stage ${plan.stage} (${plan.agent}) is complete but has no episode in memory/events.jsonl`,
+      });
+    }
+  }
   return findings;
+}
+
+// Read-only: derives the next stage from the artifacts and attaches the memory search for that stage.
+function next(dir) {
+  const file = path.join(dir, STATE_FILE);
+  const existing = fs.existsSync(file) ? readJson(file) : null;
+  const state = deriveState(dir, existing);
+  if (isStageComplete(dir, STAGE_COUNT)) return { done: true, workflowId: state.workflowId };
+  const plan = STAGE_PLAN[state.currentStage - 1];
+  return {
+    done: false,
+    workflowId: state.workflowId,
+    stage: plan.stage,
+    agent: plan.agent,
+    inputArtifact: plan.inputArtifact,
+    paused: state.paused,
+    pendingDecision: state.pendingDecision,
+    memoryContext: searchMemory({
+      keywords: plan.keywords.join(','),
+      stage: plan.agent,
+      workflowDir: dir,
+      limit: 10,
+    }),
+  };
 }
 
 function writeState(dir, state) {
@@ -241,6 +288,7 @@ function main(argv) {
   const usage = [
     'sync <workflow-dir>',
     'check <workflow-dir>',
+    'next <workflow-dir>',
     'pause <workflow-dir> <reason>',
     'resume <workflow-dir>',
     'mirror <workflow-dir> <stage-artifact-relative-path>',
@@ -255,6 +303,10 @@ function main(argv) {
     const findings = check(dir);
     console.log(JSON.stringify({ ok: findings.length === 0, findings }, null, 2));
     return findings.length === 0 ? 0 : 1;
+  }
+  if (command === 'next') {
+    console.log(JSON.stringify(next(dir), null, 2));
+    return 0;
   }
   const commands = {
     sync: () => sync(dir),
@@ -280,5 +332,5 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { deriveState, sync, check, currentStageFor, pause, resume, mirror, openGate, answerGate };
+module.exports = { deriveState, sync, check, next, currentStageFor, pause, resume, mirror, openGate, answerGate };
 

@@ -5,12 +5,23 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { sync, check, pause, resume, mirror, openGate, answerGate } = require('./workflow-state');
+const { sync, check, next, pause, resume, mirror, openGate, answerGate } = require('./workflow-state');
 
 function writeArtifact(dir, relative, doc) {
   const file = path.join(dir, relative);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(doc, null, 2));
+}
+
+function writeEpisodes(dir, events) {
+  const file = path.join(dir, 'memory', 'events.jsonl');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, events.map((event) => JSON.stringify(event)).join('\n') + '\n');
+}
+
+function recordStages1To4(dir) {
+  writeEpisodes(dir, ['Story Analyst', 'Test Designer', 'Test Automator', 'Test Execution Agent']
+    .map((stage) => ({ stage, type: 'decision', summary: `${stage} finished`, keywords: [] })));
 }
 
 function workflowWithStage5Rounds(root) {
@@ -24,6 +35,7 @@ function workflowWithStage5Rounds(root) {
   writeArtifact(dir, '06-revision/revision-review-1.json', { Status: 'COMPLETED' });
   writeArtifact(dir, '05-code-review/review-round-2.json', { verdict: 'APPROVED' });
   writeArtifact(dir, '05-code-review/code-review.json', { Status: 'CURRENT' });
+  recordStages1To4(dir);
   return dir;
 }
 
@@ -100,3 +112,40 @@ test('pause, resume, mirror and gate answers change only their own fields and su
 function writeFileJson(file, doc) {
   fs.writeFileSync(file, JSON.stringify(doc, null, 2));
 }
+
+test('next names the stage agent and returns episodes from this workflow as memoryContext', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  const dir = workflowWithStage5Rounds(root);
+  fs.appendFileSync(path.join(dir, 'memory', 'events.jsonl'),
+    `${JSON.stringify({ stage: 'Code Reviewer', type: 'finding', summary: 'Review finding on the page object locator', keywords: ['finding'] })}\n`);
+  const plan = next(dir);
+  assert.equal(plan.done, false);
+  assert.equal(plan.stage, 5);
+  assert.equal(plan.agent, 'Code Reviewer');
+  assert.equal(plan.inputArtifact, '04-test-execution');
+  assert.ok(plan.memoryContext.some((entry) => entry.type === 'episode' && entry.summary.includes('page object')));
+  assert.equal(fs.existsSync(path.join(dir, 'workflow-state.json')), false);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('next reports done once stage 6 is complete', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  const dir = workflowWithStage5Rounds(root);
+  writeArtifact(dir, '05-code-review/code-review.json', { Status: 'COMPLETED' });
+  writeArtifact(dir, '07-signoff/signoff.json', { Status: 'COMPLETED' });
+  writeEpisodes(dir, ['Story Analyst', 'Test Designer', 'Test Automator', 'Test Execution Agent', 'Code Reviewer', 'QA Signoff']
+    .map((stage) => ({ stage, type: 'decision', summary: `${stage} finished`, keywords: [] })));
+  assert.deepEqual(next(dir), { done: true, workflowId: 'wf-test' });
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('check flags a completed stage that has no episode recorded', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  const dir = workflowWithStage5Rounds(root);
+  writeEpisodes(dir, [{ stage: 'Story Analyst', type: 'decision', summary: 'done', keywords: [] }]);
+  sync(dir);
+  const findings = check(dir).map((finding) => finding.match);
+  assert.ok(findings.includes('stage 2 (Test Designer) is complete but has no episode in memory/events.jsonl'));
+  assert.ok(!findings.some((message) => message.includes('stage 1 ')));
+  fs.rmSync(root, { recursive: true, force: true });
+});

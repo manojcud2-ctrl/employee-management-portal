@@ -20,16 +20,16 @@ The main session calls one of these operations. Each returns JSON.
 | Operation | What it does |
 |---|---|
 | `start` | Creates a new workflow ID or validates a resumed one, and creates `workflow-state.json`. |
-| `next` | Reads the state and artifacts and returns a run plan: `stage`, `agent`, `inputArtifact`, `memoryContext`, `pendingDecision` (open questions, `[]` when none), or `done`. |
+| `next` | `node scripts/workflow-state.js next <workflow-dir>`. Read-only. Reads the state and artifacts and returns a run plan: `stage`, `agent`, `inputArtifact`, `memoryContext` (up to 10 memory entries for the stage), `pendingDecision` (open questions, `[]` when none), or `done`. It does not write `workflow-state.json`. |
 | `check` | Runs the input or output guardrails on a stage artifact and records the result. Returns `accept`, `reject`, or `review`. |
 | `record` | `node scripts/workflow-state.js mirror <workflow-dir> <stage-artifact>` copies an artifact's open `pendingDecision` into the state. `node scripts/workflow-state.js open-gate <workflow-dir> <gate.json>` opens an orchestrator gate. `node scripts/workflow-state.js answer-gate <workflow-dir> <gate-name> <answer>` records the user's answer and appends it to `history`. |
 | `pause` / `resume` | `node scripts/workflow-state.js pause <workflow-dir> <reason>` and `node scripts/workflow-state.js resume <workflow-dir>`. |
 | `sync` | `node scripts/workflow-state.js sync <workflow-dir>`. Derives `currentStage`, `executionRound`, `reviewRound`, and `history` from the stage artifacts and writes `workflow-state.json`. Keeps `paused`, `pausedAt`, `pauseReason`, `gate`, and `pendingDecision`. |
-| `check` (state) | `node scripts/workflow-state.js check <workflow-dir>`. Exits 1 when the state file differs from what the artifacts imply. |
+| `check` (state) | `node scripts/workflow-state.js check <workflow-dir>`. Exits 1 when the state file differs from what the artifacts imply, or when a completed stage has no matching episode in `memory/events.jsonl` (`memory-episode-missing`). |
 
 `workflow-state.json` is written only by `scripts/workflow-state.js`. Never edit it by hand. Run `sync` after every stage artifact is written or changed, and run `check` before a stage advances or completes. If `check` fails, run `sync` and then re-check.
 
-The run plan tells the main session which stage file to run and with what inputs. The orchestrator never copies an answer the user did not give. tells the main session which stage file to run and with what inputs. The orchestrator never copies an answer the user did not give.
+The run plan tells the main session which stage file to run and with what inputs. The orchestrator never copies an answer the user did not give.
 
 ## Workflow
 
@@ -141,7 +141,9 @@ The workflow has two memory stores. Both are accessed only through `scripts/memo
 Memory informs the agents. It never overrides a stage's rules, a gate, or an artifact.
 
 ### Read before each stage
-Run the search after Stage Derivation and before invoking the stage agent. Use stage keywords only: semantic facts are procedural and carry no story ID. Episodes for this workflow are filtered by the `--workflow` argument.
+The `next` operation runs the search for the stage and returns the results as `memoryContext`, so the main session does not need to run it separately. Use stage keywords only: semantic facts are procedural and carry no story ID. Episodes for this workflow are filtered by the workflow ID.
+
+The search that `next` runs is equivalent to:
 
 ```
 node scripts/memory.js search --keywords "<stage keywords>" --stage "<stage name>" --workflow {workflowId} --limit 10
@@ -174,6 +176,8 @@ node scripts/memory.js add-episode --workflow {workflowId} --file <tmp.json>
 ```
 
 The JSON has `stage`, `agent`, `type`, `summary` (under 300 characters, no credentials), and `sourceArtifact`.
+
+Every completed stage needs at least one episode in `memory/events.jsonl`. `check` reports `memory-episode-missing` for a completed stage without one. Write the episode before `check` runs for that stage.
 
 ### Promote reusable facts (gated)
 A stage agent may return a `memoryCandidates` list in its completion response. Each candidate must be a reusable procedural fact (for example, a Qase suite name or a Playwright convention). Reject any candidate that contains story-specific content and keep it in the stage artifact instead.

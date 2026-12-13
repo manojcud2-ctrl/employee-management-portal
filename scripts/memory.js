@@ -94,13 +94,23 @@ function scoreEntry(entry, terms) {
   return terms.reduce((score, term) => (words.has(term) ? score + 1 : score), 0);
 }
 
-function stageMatches(stages, stage) {
-  if (!stage) return true;
-  return stages.includes('all') || stages.includes(stage);
+// Facts use agent-style names ("story-analyst") and episodes use display names ("Story Analyst").
+function normalizeStage(name) {
+  return String(name).toLowerCase().replace(/[-_\s]+/g, ' ').trim();
 }
 
-function readEpisodes(workflowId) {
-  const logPath = path.join(ARTIFACTS_DIR, workflowId, 'memory', 'events.jsonl');
+function stageMatches(stages, stage) {
+  if (!stage) return true;
+  const wanted = normalizeStage(stage);
+  return stages.some((entry) => entry === 'all' || normalizeStage(entry) === wanted);
+}
+
+function episodesPath(workflowDir) {
+  return path.join(workflowDir, 'memory', 'events.jsonl');
+}
+
+function readEpisodes(workflowDir) {
+  const logPath = episodesPath(workflowDir);
   if (!fs.existsSync(logPath)) return [];
   return fs
     .readFileSync(logPath, 'utf8')
@@ -109,22 +119,26 @@ function readEpisodes(workflowId) {
     .map((line) => parseJson(line));
 }
 
-function search({ keywords = '', stage, workflow, limit }) {
+function searchMemory({ keywords = '', stage, workflowDir, limit }) {
   const max = Number.parseInt(limit || DEFAULT_LIMIT, 10);
   const terms = keywords.split(',').flatMap(tokenize);
   const facts = loadFacts()
     .facts.filter((fact) => fact.status === 'active' && stageMatches(fact.stages, stage))
     .map((fact) => ({ type: 'fact', ...fact, score: scoreEntry(fact, terms) }));
-  const episodes = workflow
-    ? readEpisodes(workflow)
+  const episodes = workflowDir
+    ? readEpisodes(workflowDir)
         .filter((event) => stageMatches([event.stage], stage))
-        .map((event) => ({ type: 'episode', ...event, score: scoreEntry(event, terms) }))
+        .map((event) => ({ ...event, type: 'episode', kind: event.type, score: scoreEntry(event, terms) }))
     : [];
-  const ranked = [...facts, ...episodes]
+  return [...facts, ...episodes]
     .filter((entry) => terms.length === 0 || entry.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, max);
-  process.stdout.write(`${JSON.stringify(ranked)}\n`);
+}
+
+function search({ workflow, ...options }) {
+  const workflowDir = workflow ? path.join(ARTIFACTS_DIR, workflow) : undefined;
+  process.stdout.write(`${JSON.stringify(searchMemory({ ...options, workflowDir }))}\n`);
 }
 
 function addFact({ file }) {
@@ -180,7 +194,7 @@ function addEpisode({ workflow, file }) {
     sourceArtifact: candidate.sourceArtifact || null,
     keywords: candidate.keywords || [],
   };
-  const logPath = path.join(ARTIFACTS_DIR, workflow, 'memory', 'events.jsonl');
+  const logPath = episodesPath(path.join(ARTIFACTS_DIR, workflow));
   fs.mkdirSync(path.dirname(logPath), { recursive: true });
   fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`, 'utf8');
   process.stdout.write(`${event.id}\n`);
@@ -204,4 +218,12 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { scoreEntry, tokenize, SECRET_PATTERNS };
+module.exports = {
+  scoreEntry,
+  tokenize,
+  normalizeStage,
+  searchMemory,
+  readEpisodes,
+  episodesPath,
+  SECRET_PATTERNS,
+};
