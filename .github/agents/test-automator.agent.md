@@ -217,10 +217,9 @@ If the push fails (including 403 or any permission error), do not retry with oth
 
 If the GitHub PR creation fails for any reason (including 403 or an enterprise or organization policy error), do not retry with other tools or credentials. Instead:
 
-1. Keep the pushed branch and set `Status` to `CURRENT` in the artifact, with `pullRequestUrl` set to `null`.
-2. Return the `pull-request-creation` gate so the user creates the pull request manually: base `main`, head set to the branch name created above, using the title and body from step 4. Include the branch name and the exact error message in the request.
-3. Wait for the user to reply with the PR URL. When the URL is provided, validate that it points to the same repository and branch, record it in `pullRequestUrl`, and set `Status` to `COMPLETED`.
-If the user does not provide a URL, ask the `pull-request-creation` question again. Keep `Status` as `CURRENT` only until the user gives a URL or explicitly decides to leave the PR unopened.
+1. Keep the pushed branch and set `Status` to `COMPLETED` for the automation stage, with `pullRequestUrl` set to `null`. The PR is not needed to finish the automation.
+2. Record a non-blocking `pendingQuestions` item on gate `pull-request-creation` with options `PROVIDE_PR_URL` or `SKIP`, including the branch name and the exact error message. The orchestrator asks it only at code review, when a PR is needed.
+3. If the user later provides a URL, validate that it points to the same repository and branch, then record it in `pullRequestUrl`.
 
 Do not merge the pull request, request reviews, or push further commits to it unless the user asks. Never claim a PR exists without a URL, either returned by GitHub or provided by the user.
 
@@ -319,7 +318,7 @@ Gates for this agent:
 - `automation-plan-approval`: first automation plan (before any code change).
 - `revision-plan-approval`: first revision plan of a review loop (round 1 only).
 - `branch-push`: the branch could not be pushed to `origin`; the user pushes it and confirms.
-- `pull-request-creation`: the PR could not be opened; the user creates it and provides the URL.
+- `pull-request-creation`: optional, asked only at code review when no PR exists. Options `PROVIDE_PR_URL` or `SKIP`. It never blocks the automation stage.
 - `automation-clarification`: contradictory input or changes to approved steps.
 - `artifact-conflict`: existing artifact identifiers conflict with this run.
 - `stage-failure`: static validation or a revision check fails and the user must choose the next step.
