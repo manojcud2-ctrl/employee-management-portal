@@ -75,7 +75,6 @@ test.describe("EMP-4 Introduce a Add Employee button in the dashboard", () => {
     test.info().annotations.push(
       { type: "workflowId", description: "wf-20261213173600" },
       { type: "storyId", description: "EMP-4" },
-      { type: "scenarioId", description: "EMP-4-TS-001" },
       { type: "qaseCaseId", description: "2" }
     );
 
