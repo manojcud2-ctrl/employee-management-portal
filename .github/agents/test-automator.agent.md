@@ -218,7 +218,7 @@ If the push fails (including 403 or any permission error), do not retry with oth
 If the GitHub PR creation fails for any reason (including 403 or an enterprise or organization policy error), do not retry with other tools or credentials. Instead:
 
 1. Keep the pushed branch and set `Status` to `COMPLETED` for the automation stage, with `pullRequestUrl` set to `null`. The PR is not needed to finish the automation.
-2. Record a non-blocking `pendingQuestions` item on gate `pull-request-creation` with options `PROVIDE_PR_URL` or `SKIP`, including the branch name and the exact error message. The orchestrator asks it only at code review, when a PR is needed.
+2. Do not add a question field. The artifact contract has no non-blocking question key. In `summary`, state that the PR creation failed, include the branch name and the exact error message, and say that the `pull-request-creation` gate (options `PROVIDE_PR_URL` or `SKIP`) is needed at code review. The orchestrator raises that gate only when a PR is needed.
 3. If the user later provides a URL, validate that it points to the same repository and branch, then record it in `pullRequestUrl`.
 
 Do not merge the pull request, request reviews, or push further commits to it unless the user asks. Never claim a PR exists without a URL, either returned by GitHub or provided by the user.
