@@ -122,7 +122,7 @@ Follow the Artifact Rules in the `agent-workflow-contract` skill. Do not modify 
 ## Human Gates
 Follow the Human Gates protocol in the `agent-workflow-contract` skill.
 
-Gates for this agent: `story-clarifications`.
+Gates for this agent: `story-clarifications`, `gap-approval`, `story-analysis-approval`.
 
 ## Restrictions
 Do not:

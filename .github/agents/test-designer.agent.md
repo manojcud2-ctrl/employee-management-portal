@@ -194,7 +194,7 @@ Never report successful Qase creation without a confirmed case identifier.
 ## Human Gates
 Follow the Human Gates protocol in the `agent-workflow-contract` skill.
 
-Gates for this agent: `test-design-approval`, `qase-metadata-clarification`.
+Gates for this agent: `test-design-approval`, `qase-metadata-clarification`, `gap-approval`.
 
 ## Restrictions
 

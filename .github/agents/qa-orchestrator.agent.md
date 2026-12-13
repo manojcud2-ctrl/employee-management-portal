@@ -39,7 +39,7 @@ The run plan tells the main session which stage file to run and with what inputs
 | 2 | Test design | Test Designer | Story analysis artifact | `02-test-design/test-design.json` | `Status` = `COMPLETED` (user approved, Qase cases created) |
 | 3 | Automation | Test Automator | Test design artifact | `03-automation/automation.json` | `Status` = `COMPLETED` (user approved plan, PR opened) |
 | 4 | Test execution | Test Execution Agent | Automation artifact | `04-test-execution/execution-round-{N}.json` | Latest round `Status` = `COMPLETED` (all in-scope tests passed) |
-| 5 | Code review | Code Reviewer | Automation artifact | `05-code-review/review-round-{N}.json` and `05-code-review/code-review.json` | `Status` = `COMPLETED` (PR approved and user final approval given) |
+| 5 | Code review | Code Reviewer | Latest execution round artifact | `05-code-review/review-round-{N}.json` and `05-code-review/code-review.json` | `Status` = `COMPLETED` (PR approved and user final approval given) |
 | 6 | QA sign-off | QA Signoff Agent | Latest execution round and code review artifacts | `07-signoff/signoff.json` | `Status` = `COMPLETED` (user approved, Jira comment added, story Done) |
 
 Run the stages in this order. Do not start a stage until the previous stage's gate is met.
@@ -65,10 +65,12 @@ Gate names:
 | Gate | Stage | When |
 |---|---|---|
 | `story-clarifications` | 1 | Requirements and clarifications need confirmation |
+| `gap-approval` | 1 or 2 | Each gap or assumption (stage 1), or each coverage gap (stage 2), needs an `Approved` answer |
+| `story-analysis-approval` | 1 | Final approval of the story analysis |
 | `test-design-approval` | 2 | Scenarios and Qase metadata need approval |
 | `automation-plan-approval` | 3 | First automation plan (round 1 only) |
 | `automation-clarification` | 3 | Contradictory input or changes to approved steps |
-| `pull-request-creation` | 3 | The pull request could not be opened; the user creates it and provides the URL |
+| `pull-request-creation` | 5 | Raised at code review when no pull request exists; the user creates it and provides the URL, or skips |
 | `branch-push` | 3 | The branch could not be pushed to `origin`; the user pushes it and confirms |
 | `execution-failure-decision` | 4 | Actual application failure: fix and re-run, or stop |
 | `revision-plan-approval` | 3 | First review revision plan (round 1 only) |
@@ -262,7 +264,7 @@ When the user asks to resume a workflow:
 1. Read `artifacts/{workflowId}/workflow-state.json`, creating it from the artifacts if it is a legacy workflow.
 2. Confirm the stored `storyId` still matches the artifacts.
 3. Set `paused` to `false`, clear `pausedAt` and `pauseReason`, and update `updatedAt`.
-4. Continue from the stage given by Stage Derivation. The run plan names the stage file and the same `workflowId`.
+4. Continue from the stage given by Stage Detection. The run plan names the stage file and the same `workflowId`.
 
 Resume never creates a new workflow ID.
 

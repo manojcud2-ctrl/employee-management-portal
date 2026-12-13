@@ -32,7 +32,7 @@ Every `decision` entry needs an `answeredAt` timestamp set to the time of the us
 
 Set `Status` to `COMPLETED` only as the last write, after all approvals are recorded and the output guardrail has passed with the artifact still `CURRENT`. Then run the guardrail again on the `COMPLETED` version.
 
-The orchestrator copies `pendingDecision` into `workflow-state.json` the next time it runs. It never fills in an answer itself.
+The orchestrator copies `pendingDecision` into `workflow-state.json` when it runs `mirror` (the `record` operation). The read-only `next` operation does not copy it. It never fills in an answer itself.
 
 Never infer approval from silence. A gate is closed only by the user's answer.
 
