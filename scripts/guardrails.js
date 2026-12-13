@@ -110,8 +110,20 @@ function checkContract(artifact, spec) {
     }
   }
   const list = (key) => (Array.isArray(artifact[key]) ? artifact[key] : []);
-  if (spec.rules && spec.rules.completedRequiresNoGapsOrAssumptions && artifact.Status === 'COMPLETED') {
-    if (list('gaps').length || list('assumptions').length) add('COMPLETED with unresolved gaps or assumptions');
+  for (const key of ['pendingDecision', 'decision']) {
+    if (key in artifact && !Array.isArray(artifact[key])) add(`${key} must be an array`);
+  }
+  if (artifact.Status === 'COMPLETED' && list('pendingDecision').length) add('COMPLETED with open pendingDecision entries');
+  if (artifact.Status === 'COMPLETED' && spec.rules && spec.rules.gapFields) {
+    const decisions = list('decision');
+    const answered = (gate, question, answer) => decisions.some((entry) => entry && entry.gate === gate && entry.question === question && entry.answer === answer);
+    for (const gate of spec.rules.requiredApprovalGates || []) {
+      const approved = decisions.some((entry) => entry && entry.gate === gate && entry.answer === spec.rules.analysisApprovalAnswer);
+      if (!approved) add(`COMPLETED without ${gate} approval`);
+    }
+    for (const item of spec.rules.gapFields.flatMap((key) => list(key))) {
+      if (!answered(spec.rules.gapApprovalGate, item, spec.rules.gapApprovalAnswer)) add(`COMPLETED with unapproved gap or assumption: ${item}`);
+    }
   }
   if (spec.rules && spec.rules.failedRequiresEmptyRequirements && artifact.Status === 'FAILED' && list('requirements').length) {
     add('FAILED must keep requirements empty');

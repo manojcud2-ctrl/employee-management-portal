@@ -7,11 +7,14 @@
   "allowedTestType": ["POSITIVE", "NEGATIVE", "BOUNDARY"],
   "rules": {
     "noExtraKeys": true,
-    "neverFabricateQaseIds": true
+    "neverFabricateQaseIds": true,
+    "gapFields": ["coverageGaps"],
+    "gapApprovalGate": "gap-approval",
+    "gapApprovalAnswer": "Approved"
   },
-  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "optionalKeys": ["pendingDecision", "decision"],
   "forbiddenKeys": ["requirementIds", "preconditions", "steps", "expectedResults"],
-  "gates": ["test-design-approval", "qase-metadata-clarification"],
+  "gates": ["test-design-approval", "qase-metadata-clarification", "gap-approval"],
   "example": {
     "storyId": "EMP-1",
     "workflowId": "wf-12345",

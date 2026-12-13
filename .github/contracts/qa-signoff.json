@@ -7,7 +7,7 @@
     "noExtraKeys": true,
     "completedRequiresJiraCommentAndDoneStory": true
   },
-  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "optionalKeys": ["pendingDecision", "decision"],
   "forbiddenKeys": ["credentials", "tokens", "localPaths"],
   "gates": ["signoff-approval", "transition-failure"],
   "example": {

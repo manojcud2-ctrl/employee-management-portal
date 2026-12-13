@@ -20,9 +20,9 @@ The main session calls one of these operations. Each returns JSON.
 | Operation | What it does |
 |---|---|
 | `start` | Creates a new workflow ID or validates a resumed one, and creates `workflow-state.json`. |
-| `next` | Reads the state and artifacts and returns a run plan: `stage`, `agent`, `inputArtifact`, `memoryContext`, `pendingDecision`, or `done`. |
+| `next` | Reads the state and artifacts and returns a run plan: `stage`, `agent`, `inputArtifact`, `memoryContext`, `pendingDecision` (open questions, `[]` when none), or `done`. |
 | `check` | Runs the input or output guardrails on a stage artifact and records the result. Returns `accept`, `reject`, or `review`. |
-| `record` | Writes the stage's `pendingQuestion`, `pendingDecision`, or `Status` change to `workflow-state.json` and `history`. |
+| `record` | Writes the stage's open `pendingDecision` entries, moves answered entries to `history`, or records a `Status` change in `workflow-state.json`. |
 | `pause` / `resume` | Sets or clears `paused`. |
 
 The run plan tells the main session which stage file to run and with what inputs. The orchestrator never copies an answer the user did not give.
@@ -48,11 +48,11 @@ Run the stages in this order. Do not start a stage until the previous stage's ga
 ## Human Gates
 Stage agents run in the main session and ask the user directly with `ask_user`, one question per call. The orchestrator never asks the user and never answers for them. The protocol is in the `agent-workflow-contract` skill (Human Gates). The orchestrator's part is to mirror that protocol into `workflow-state.json`, so a resumed run knows what is open:
 
-1. **Open.** When a stage artifact has `pendingQuestion` with `Status` = `CURRENT`, the `record` operation copies it to `gate` in `workflow-state.json`: `{ "name", "stage", "question", "options", "artifact" }`. Gates the orchestrator raises itself (for example `artifact-conflict`, `workflow-selection`, `limit-reached`, `guardrail-review`) are returned in the run plan as a `pendingQuestion`. The main session asks them with `ask_user` and then calls `record` with the answer.
+1. **Open.** When a stage artifact has a non-empty `pendingDecision` with `Status` = `CURRENT`, the `record` operation copies the open entries to `pendingDecision` in `workflow-state.json` and sets `gate` to the first one: `{ "name", "stage", "question", "options", "artifact" }`. Gates the orchestrator raises itself (for example `artifact-conflict`, `workflow-selection`, `limit-reached`, `guardrail-review`) are returned in the run plan as `pendingDecision` entries. The main session asks them with `ask_user` and then calls `record` with the answer.
 2. **Ask.** The stage agent (or the main session, for orchestrator-raised gates) asks the user with `ask_user`. One question per call.
-3. **Record.** When the answer is written to `pendingDecision` (`decision`, `answeredAt`) in the stage artifact, or passed to `record` for an orchestrator gate, the `record` operation copies it to `pendingDecision` and appends it to `history`. It then sets `gate` to `null`.
+3. **Record.** When the answer is moved from `pendingDecision` to `decision` (`gate`, `question`, `answer`, `answeredAt`) in the stage artifact, or passed to `record` for an orchestrator gate, the `record` operation removes that entry from `pendingDecision` in `workflow-state.json`, appends it to `history`, and sets `gate` to the next open entry or `null`. Every answered question stays in the artifact's `decision` array.
 
-A gate closes only when the user's answer is in the stage artifact's `pendingDecision`. The orchestrator never closes a gate by itself: it does not set `SUPERSEDED`, `RESOLVED`, `SKIPPED`, or any other status on the user's behalf. If an artifact makes an open gate obsolete, keep the gate open and show the conflict in its question, or open `artifact-conflict`.
+A gate closes only when the user's answer is moved into the stage artifact's `decision` array. A stage cannot be `COMPLETED` while its `pendingDecision` is non-empty, and the guardrail rejects it. The orchestrator never closes a gate by itself: it does not set `SUPERSEDED`, `RESOLVED`, `SKIPPED`, or any other status on the user's behalf. If an artifact makes an open gate obsolete, keep the gate open and show the conflict in its question, or open `artifact-conflict`.
 
 Gates a stage agent cannot resolve itself are handled the same way: the stage agent asks, and the answer is recorded in its artifact.
 
@@ -84,11 +84,11 @@ Gate names:
 | `additional-info` | any | After a stage's questions are answered, asks for any other information (one final question) |
 | `guardrail-review` | any | A live guardrail blocked input or a stage artifact (see Live Guardrails) |
 
-A stage agent that needs a decision returns `Status` = `CURRENT` with a `pendingQuestion` field in its artifact. The orchestrator turns that into a gate. It never assumes an approval that is not recorded in `pendingDecision`.
+A stage agent that needs a decision returns `Status` = `CURRENT` with each open question in the `pendingDecision` array of its artifact. The orchestrator turns those into gates. It never assumes an approval that is not recorded in `decision`.
 
 Batching: one question per gate. Never combine several questions in one `ask_user` form. If a stage has several open questions, the stage agent asks them one at a time in the main session, and each answer is recorded in its artifact before the next question.
 
-After the stage's questions are answered, the stage agent asks one final `additional-info` question before the stage is marked complete: "Is there any other additional information for this stage?" with options `NONE` and a free-text answer. It records the answer in `pendingDecision` and passes it to the next stage as context. Do not infer `NONE` from silence.
+After the stage's questions are answered, the stage agent asks one final `additional-info` question before the stage is marked complete: "Is there any other additional information for this stage?" with options `NONE` and a free-text answer. It records the answer in `decision` and passes it to the next stage as context. Do not infer `NONE` from silence.
 
 ## Workflow ID
 The orchestrator owns workflow IDs. Subagents must never generate or modify them.
@@ -119,7 +119,7 @@ The structure is defined by `.github/contracts/workflow-state.json` (`requiredKe
 
 - `currentStage` is the stage number (1 to 6) that is in progress or next to run.
 - `gate` is the open human gate (see Human Gates), or `null`.
-- `pendingDecision` is the last answer recorded for a gate, or `null`.
+- `pendingDecision` is the array of open questions for the current stage, mirrored from the stage artifact. It is `[]` when no question is open.
 - `executionRound` and `reviewRound` count the test execution and code review rounds.
 - `history` is appended each time a stage starts or returns. Every `timestamp`, `answeredAt`, and `updatedAt` is ISO 8601 UTC with a `Z` suffix (for example `new Date().toISOString()`). Append entries in the order they happen. Never insert or backdate an entry.
 - Write this file only through the orchestrator. Stage agents never read or write it.
@@ -266,7 +266,7 @@ The run plan contains:
 
 - `workflowId` and `storyId`
 - the path of the input artifact (for stages 2 to 4)
-- any `pendingDecision` for this stage, which the stage agent records in its artifact
+- any open `pendingDecision` entries for this stage, which the stage agent records in its artifact
 - the "Memory context (read-only)" from the search in Agent Memory, if any
 - the `revision` source and round files when the stage is a revision
 
@@ -280,8 +280,8 @@ Stage agents do not approve anything. The user approves through the gate mechani
 After each stage finishes, the main session calls `check` and `record`. The orchestrator reads the artifact's `Status`:
 
 1. `COMPLETED`: Report the stage result and move on to the next stage.
-2. `CURRENT` with `pendingQuestion`: The stage agent has already asked the user in the main session, or must ask now. Record the gate in `workflow-state.json` and do not start the next stage until `pendingDecision` is recorded.
-3. `CURRENT` without `pendingQuestion`: The stage is partial. Report what is pending. Do not start the next stage.
+2. `CURRENT` with a non-empty `pendingDecision`: The stage agent has already asked the user in the main session, or must ask now. Record the gate in `workflow-state.json` and do not start the next stage until the answers are moved to `decision`.
+3. `CURRENT` with an empty `pendingDecision`: The stage is partial. Report what is pending. Do not start the next stage.
 4. `FAILED`: Report the failure and the recorded reason. The main session asks the user whether to retry or stop (`stage-failure` gate).
 
 Never mark a stage complete yourself. Never skip a gate.
@@ -291,7 +291,7 @@ After stage 3, run stage 4 (Test Execution Agent). It writes `04-test-execution/
 
 - `COMPLETED`: All in-scope tests passed. Move to stage 5.
 - `CURRENT` with `faultyTests` non-empty: The failures are faulty tests. Go to step 1 below.
-- `CURRENT` with `pendingQuestion` or a blocker: Open the gate it names (`environment-blocker`, `uncertain-classification`, `setup-approval`, or `automation-clarification`). After the answer is recorded, re-run stage 4 with the same round number.
+- `CURRENT` with a non-empty `pendingDecision` or a blocker: Open the gate it names (`environment-blocker`, `uncertain-classification`, `setup-approval`, or `automation-clarification`). After the answer is recorded, re-run stage 4 with the same round number.
 - `FAILED`: The failures are actual application failures. The round file lists the Jira bug keys. Report them and open the `execution-failure-decision` gate: fix the application and re-run stage 4, or stop.
 
 Per execution round (starting at 1):
@@ -300,10 +300,10 @@ Per execution round (starting at 1):
 2. Run the Test Automator in revision mode with `source` = `TEST_EXECUTION`. Pass it the path to `execution-round-{N}.json`, which lists the faulty tests, and the automation artifact path. It writes `06-revision/revision-execution-{N}.json`.
 3. Read `revision-execution-{N}.json`:
    - `Status` = `COMPLETED`: Re-run stage 4 as the next execution round.
-   - `Status` = `CURRENT`: Open the gate named in `pendingQuestion`, then continue after the answer is recorded.
+   - `Status` = `CURRENT`: Open the gate named in its `pendingDecision`, then continue after the answer is recorded.
    - `Status` = `FAILED`: Report it and open the `stage-failure` gate.
 
-The Test Automator asks the user to approve only its first revision for each source. Later revisions proceed without that approval.
+The Test Automator asks the user to approve only its first revision for each source.
 
 ## Code Review Feedback Loop
 After stage 5, the review runs as a round-by-round loop. Each round produces its own JSON file, and the Test Automator (stage 3, revision mode) reads the review round file it must address. No agent calls another agent directly. Each handoff goes through an artifact on disk and the pull request.
@@ -319,7 +319,7 @@ Per round N (starting at 1):
 4. Run stage 3 in revision mode (Test Automator) with `source` = `CODE_REVIEW`. Pass it the path to `review-round-{N}.json` and the `pullRequestUrl`. It writes `06-revision/revision-review-{N}.json`, pushes fixes to the existing branch, and replies to or resolves threads. It must not modify `03-automation/automation.json`.
 5. Read `revision-review-{N}.json`:
    - `Status` = `COMPLETED`: Start round N+1 at step 1. The Code Reviewer checks only the commits after `reviewedCommitSha` and re-checks each open `findingId`.
-   - `Status` = `CURRENT`: Open the gate named in `pendingQuestion`, then continue after the answer is recorded.
+   - `Status` = `CURRENT`: Open the gate named in its `pendingDecision`, then continue after the answer is recorded.
    - `Status` = `FAILED`: Report it and open the `stage-failure` gate.
 
 Round 1 only: the Test Automator asks the user to approve its revision plan. Later rounds proceed without that approval. Stage 5 is `COMPLETED` only when the pull request is approved and the user has given the final approval.

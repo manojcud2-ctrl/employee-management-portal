@@ -38,9 +38,9 @@ test('rejects extra keys added to the fixed artifact schema', () => {
   assert.match(result.failures.join('\n'), /extra keys: notes/);
 });
 
-test('rejects COMPLETED while gaps remain unresolved', () => {
+test('rejects COMPLETED while gaps remain unapproved', () => {
   const result = gradeArtifact(artifact({ Status: 'COMPLETED' }), { ...fixture, expect: {} }, spec);
-  assert.match(result.failures.join('\n'), /COMPLETED with unresolved gaps/);
+  assert.match(result.failures.join('\n'), /COMPLETED with unapproved gap or assumption/);
 });
 
 test('rejects FAILED artifacts that still list requirements', () => {

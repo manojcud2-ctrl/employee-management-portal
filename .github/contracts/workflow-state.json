@@ -19,7 +19,7 @@
     "executionRound": 0,
     "reviewRound": 0,
     "gate": null,
-    "pendingDecision": null,
+    "pendingDecision": [],
     "history": [
       { "stage": "Story Analyst", "status": "COMPLETED", "timestamp": "2026-12-02T08:05:00Z" }
     ]

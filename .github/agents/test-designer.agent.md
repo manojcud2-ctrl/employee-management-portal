@@ -156,14 +156,16 @@ Rules:
 
 Never mark partially created cases as `COMPLETED`.
 
-A user decision to approve only part of the design (deferring cases) does not complete the stage. Keep `Status` = `CURRENT`, list the deferred cases in the artifact, and ask the user with `ask_user` on gate `test-design-approval` whether to close the stage with the reduced scope or to keep the deferred cases open. Set `COMPLETED` only after that answer is recorded in `pendingDecision`, and list the deferred case IDs in `summary`.
+A user decision to approve only part of the design (deferring cases) does not complete the stage. Keep `Status` = `CURRENT`, list the deferred cases in the artifact, and ask the user with `ask_user` on gate `test-design-approval` whether to close the stage with the reduced scope or to keep the deferred cases open. Set `COMPLETED` only after that answer is moved to `decision`, and list the deferred case IDs in `summary`.
+
+Each `coverageGaps` item must be presented to the user on gate `gap-approval`. Set `COMPLETED` only after the user answers `Approved` for every item, recorded in `decision` with the item text as `question`. Keep `pendingDecision` empty when setting `COMPLETED`.
 
 ## Conversation Continuity
 
 Do not end the conversation or stop processing before the workflow reaches `COMPLETED` or `FAILED`, unless the user explicitly asks to stop or cut the work.
 
 - While `Status` is `CURRENT`, keep working on the remaining steps: revise, request approval, create approved cases, and update the artifact.
-- When approval or clarification is needed, set `CURRENT` with a `pendingQuestion` (see Human Gates), ask the user with `ask_user` (one question per call), and record the answer as `pendingDecision` before continuing. "Return the gate" in this file means exactly that.
+- When approval or clarification is needed, set `CURRENT`, add the question to `pendingDecision` (see Human Gates), ask the user with `ask_user` (one question per call), then move the answer to `decision` before continuing. "Return the gate" in this file means exactly that.
 - A user instruction to ignore or drop some scenarios or cases counts as a scope change, not a stop. Remove the excluded items from the artifact, re-evaluate the status, and continue with what remains.
 - Treat a request to stop, cut, or end as explicit only when the user says so directly. Do not infer it from silence, delays, or a single approved scenario.
 

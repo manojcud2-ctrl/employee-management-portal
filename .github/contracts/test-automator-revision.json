@@ -11,7 +11,7 @@
     "neverOverwriteEarlierRevision": true,
     "staticChecksOnly": true
   },
-  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "optionalKeys": ["pendingDecision", "decision"],
   "gates": ["revision-plan-approval", "stage-failure"],
   "example": {
     "storyId": "EMP-3",

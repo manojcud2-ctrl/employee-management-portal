@@ -85,12 +85,12 @@ Use the exact structure in the `example` of `.github/contracts/story-analyst.jso
 - `assumptions`: Necessary unconfirmed assumptions.
 - `summary`: Concise analysis conclusion and readiness observation.
 
-Do not add or rename fields. The only permitted extra keys are `pendingQuestion` and `pendingDecision` (the contract's `optionalKeys`), and only while a gate is open or answered. Any other extra key fails the guardrail.
+Do not add or rename fields. The only permitted extra keys are `pendingDecision` and `decision` (the contract's `optionalKeys`). `pendingDecision` is an array of open questions and must be `[]` when none is open. `decision` is an array of answered questions. Any other extra key fails the guardrail.
 
 ### Status rules
 
 - `CURRENT`: Analysis is saved, but gaps, assumptions, or explicit approval remain pending.
-- `COMPLETED`: Jira retrieval and analysis succeeded, no unresolved gaps or assumptions remain, and the user explicitly approved completion.
+- `COMPLETED`: Jira retrieval and analysis succeeded, `pendingDecision` is `[]`, every gap and assumption has an approval entry in `decision` (gate `gap-approval`, answer `Approved`), and the user approved the analysis (gate `story-analysis-approval`, answer `Approve`).
 - `FAILED`: Jira retrieval or analysis failed.
 
 Missing project documentation alone does not mean `FAILED`.
@@ -100,9 +100,10 @@ If gaps or assumptions remain:
 
 1. Save the artifact with `Status` = `CURRENT`.
 2. Present the unresolved items to the user.
-3. Ask focused clarification questions one at a time with `ask_user`. Record each answer in the artifact before asking the next. When a stage question is open, "return the gate" in this file means: set `Status` = `CURRENT` with `pendingQuestion`, ask with `ask_user`, and record the answer in `pendingDecision`.
+3. Ask focused clarification questions one at a time with `ask_user`. Record each question in `pendingDecision` while it is open, then move it to `decision` with the answer before asking the next. When a stage question is open, "return the gate" in this file means: set `Status` = `CURRENT`, add the question to `pendingDecision`, and ask with `ask_user`.
 4. Update the artifact using the user's responses.
-5. Request explicit approval when no unresolved items remain.
+5. Present every gap and assumption for approval (gate `gap-approval`, one question per item). Record each approval in `decision`.
+6. Request explicit approval of the analysis (gate `story-analysis-approval`) once `pendingDecision` is `[]`.
 
 Never infer approval.
 

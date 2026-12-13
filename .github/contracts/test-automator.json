@@ -7,7 +7,7 @@
   "rules": {
     "noExtraKeys": true
   },
-  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "optionalKeys": ["pendingDecision", "decision"],
   "gates": ["automation-plan-approval", "branch-push", "pull-request-creation", "automation-clarification", "artifact-conflict", "stage-failure"],
   "example": {
     "storyId": "EMP-3",

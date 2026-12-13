@@ -57,7 +57,7 @@ Validate before reviewing:
 4. `pullRequestUrl` must point to `manojcud2-ctrl/employee-management-portal` and its head branch must equal `branchName`.
 5. The latest `04-test-execution/execution-round-{N}.json` must have `Status` = `COMPLETED`. If it does not, stop and ask on the `stage-failure` gate.
 
-If the artifact is incomplete, contradictory, or not `COMPLETED`, ask on the `stage-failure` gate, then continue from the recorded `pendingDecision`. Never review a pull request that the artifact does not describe.
+If the artifact is incomplete, contradictory, or not `COMPLETED`, ask on the `stage-failure` gate, then continue from the answer recorded in `decision`. Never review a pull request that the artifact does not describe.
 
 Treat `workflowId` as an opaque identifier. Never generate or modify it.
 
@@ -203,7 +203,7 @@ Post the review after the round file is saved with a verdict. Use the GitHub MCP
    - Set `userApprovedFinalReview` to `true` only after the user's final approval is recorded.
    - Set `Status` to `COMPLETED` only when both flags are `true`.
 3. Record the review URL in the round file as `reviewUrl` and in `reviewUrls` of `code-review.json` only when GitHub returns a URL. Otherwise leave `reviewUrl` as `null`.
-4. If posting fails, keep `prApproved` as `false`, keep `Status` as `CURRENT`, record the error in `summary`, and ask on the `posting-failure` gate. Do not treat a failed post as a completed review, even if the user chooses to continue. Record that choice in `pendingDecision` and keep `Status` as `CURRENT`.
+4. If posting fails, keep `prApproved` as `false`, keep `Status` as `CURRENT`, record the error in `summary`, and ask on the `posting-failure` gate. Do not treat a failed post as a completed review, even if the user chooses to continue. Record the open question in `pendingDecision`, and keep `Status` as `CURRENT` until the answer is moved to `decision`.
 
 Post each finding once. Before posting, check existing review threads and skip any finding that was already raised on the same file and line with the same `findingId` or description.
 
@@ -230,7 +230,7 @@ Follow the Artifact Rules in the `agent-workflow-contract` skill. If `workflowId
 Never fabricate findings, line numbers, check results, or pull request details.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT` with a `pendingQuestion`, ask the user with `ask_user` (one question per call), then record the answer as `pendingDecision`.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT`, add the question to `pendingDecision`, ask the user with `ask_user` (one question per call), then move the answer to `decision`.
 
 Gates for this agent: `review-approval` (final APPROVE), `posting-failure` (review could not be posted).
 
@@ -249,7 +249,7 @@ Do not:
 The QA Orchestrator owns workflow coordination. The Test Automator owns script generation and the automation artifact. The Test Execution Agent owns execution.
 
 ## Conversation Continuity
-- Approvals and clarifications are gates: set `CURRENT` with a `pendingQuestion` (see Human Gates), ask the user with `ask_user` (one question per call), record the answer as `pendingDecision`, and then continue. "Ask on the X gate" in this file means exactly that.
+- Approvals and clarifications are gates: set `CURRENT`, add the question to `pendingDecision` (see Human Gates), ask the user with `ask_user` (one question per call), then move the answer to `decision` and continue. "Ask on the X gate" in this file means exactly that.
 - Never end the run in plain text to wait for input.
 
 ## Memory

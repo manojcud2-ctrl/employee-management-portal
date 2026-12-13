@@ -12,25 +12,35 @@ const story = {
 
 const spec = {
   requiredKeys: ['Status', 'requirements', 'gaps', 'assumptions'],
-  optionalKeys: ['pendingQuestion', 'pendingDecision'],
+  optionalKeys: ['pendingDecision', 'decision'],
   allowedStatus: ['CURRENT', 'COMPLETED', 'FAILED'],
   stringArrayKeys: ['requirements', 'gaps', 'assumptions'],
-  rules: { noExtraKeys: true, completedRequiresNoGapsOrAssumptions: true },
+  rules: { noExtraKeys: true, gapFields: ['gaps', 'assumptions'], gapApprovalGate: 'gap-approval', gapApprovalAnswer: 'Approved' },
 };
 const base = { Status: 'CURRENT', requirements: ['Save a record'], gaps: [], assumptions: [] };
 
 test('contract blocks an extra key that is not declared', () => {
-  const findings = checkContract({ ...base, pendingQuestion: { gate: 'g' }, sneaky: true }, spec);
+  const findings = checkContract({ ...base, pendingDecision: [], sneaky: true }, spec);
   assert.deepEqual(findings, [{ type: 'contract', match: 'extra key not in contract: sneaky' }]);
 });
 
-test('contract allows the declared optional gate keys', () => {
-  assert.deepEqual(checkContract({ ...base, pendingQuestion: { gate: 'g' } }, spec), []);
+test('contract allows the declared optional decision keys', () => {
+  assert.deepEqual(checkContract({ ...base, pendingDecision: [{ gate: 'g' }], decision: [] }, spec), []);
 });
 
-test('contract blocks COMPLETED while gaps remain open', () => {
+test('contract blocks COMPLETED while a pendingDecision is open', () => {
+  const findings = checkContract({ ...base, Status: 'COMPLETED', pendingDecision: [{ gate: 'g' }] }, spec);
+  assert.ok(findings.some((finding) => finding.match === 'COMPLETED with open pendingDecision entries'));
+});
+
+test('contract blocks COMPLETED while a gap is not approved', () => {
   const findings = checkContract({ ...base, Status: 'COMPLETED', gaps: ['Label conflict'] }, spec);
-  assert.ok(findings.some((finding) => finding.match.includes('unresolved gaps')));
+  assert.ok(findings.some((finding) => finding.match === 'COMPLETED with unapproved gap or assumption: Label conflict'));
+});
+
+test('contract allows COMPLETED once the gap approval is recorded in decision', () => {
+  const decision = [{ gate: 'gap-approval', question: 'Label conflict', answer: 'Approved', answeredAt: '2026-12-13T11:00:00Z' }];
+  assert.deepEqual(checkContract({ ...base, Status: 'COMPLETED', gaps: ['Label conflict'], decision }, spec), []);
 });
 
 test('jira shape accepts the exact save format', () => {

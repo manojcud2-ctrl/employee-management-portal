@@ -43,7 +43,7 @@ Present a short sign-off summary to the user and ask on the `signoff-approval` g
 - Pull request URL and branch.
 - Any notes, such as deferred review findings.
 
-Ask for one of three answers: approve and close the story, do not close (the user will decide), or request changes. Close the story only on explicit approval. Never approve on the user's behalf. If the user asks for changes, record them in `pendingDecision`, keep `Status` as `CURRENT`, and stop.
+Ask for one of three answers: approve and close the story, do not close (the user will decide), or request changes. Close the story only on explicit approval. Never approve on the user's behalf. If the user asks for changes, add them to `pendingDecision`, keep `Status` as `CURRENT`, and stop.
 
 ## Jira Update
 Run these steps in order after approval. Stop on the first failure.
@@ -97,7 +97,7 @@ Field rules:
 - `jiraCommentId`: The ID returned by Jira. `null` if the comment was not added.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT` with a `pendingQuestion`, ask the user with `ask_user` (one question per call), then record the answer as `pendingDecision`.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT`, add the question to `pendingDecision`, ask the user with `ask_user` (one question per call), then move the answer to `decision`.
 
 Gates for this agent: `signoff-approval` (approve and close, do not close, or request changes), `transition-failure` (no Done transition, or transition failed after the comment).
 

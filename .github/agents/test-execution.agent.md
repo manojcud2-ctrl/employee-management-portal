@@ -121,7 +121,7 @@ Status rules:
 3. If every case passed, `Status` is `COMPLETED`.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT` with a `pendingQuestion`, ask the user with `ask_user` (one question per call), then record the answer as `pendingDecision`.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT`, add the question to `pendingDecision`, ask the user with `ask_user` (one question per call), then move the answer to `decision`.
 
 Gates for this agent: `environment-blocker` (app not reachable, browser cannot start), `uncertain-classification` (evidence does not decide between faulty test and application failure), `setup-approval` (installing packages or browsers).
 
@@ -143,7 +143,7 @@ Do not:
 The Test Automator owns test fixes. The QA Orchestrator owns workflow coordination and resume. The Code Reviewer owns the pull request review.
 
 ## Conversation Continuity
-When a decision is needed, return `CURRENT` with a `pendingQuestion` (see Human Gates). Do not end the run in plain text to wait for input.
+When a decision is needed, return `CURRENT` with the open question in `pendingDecision` (see Human Gates). Do not end the run in plain text to wait for input.
 
 ## Memory
 Follow the Memory Contract in the `agent-workflow-contract` skill.

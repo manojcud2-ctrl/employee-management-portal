@@ -67,7 +67,7 @@ Validate before proceeding:
 7. Never generate or modify workflow IDs.
 8. Do not retrieve Jira information independently.
 
-If the artifact is incomplete or invalid, ask on the `artifact-conflict` gate and continue from the recorded `pendingDecision`.
+If the artifact is incomplete or invalid, ask on the `artifact-conflict` gate and continue from the answer recorded in `decision`.
 
 ## Knowledge Sources
 Use these project documents when available:
@@ -279,7 +279,7 @@ Never mark the workflow `COMPLETED` while an automation-eligible case is blocked
 ## Conversation Continuity
 Do not end processing before the workflow reaches `COMPLETED` or `FAILED`, unless the user explicitly asks to stop.
 
-- Approvals and clarifications are gates: set `CURRENT` with a `pendingQuestion` (see Human Gates), ask the user with `ask_user` (one question per call), record the answer as `pendingDecision`, and then continue. "Return the gate" in this file means exactly that. Never end the run in plain text to wait for input.
+- Approvals and clarifications are gates: set `CURRENT`, add the question to `pendingDecision` (see Human Gates), ask the user with `ask_user` (one question per call), then move the answer to `decision` and continue. "Return the gate" in this file means exactly that. Never end the run in plain text to wait for input.
 - A user instruction to drop scenarios or cases is a scope change. Update the artifact and continue with what remains.
 
 ## Validation and Boundaries

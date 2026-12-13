@@ -2,7 +2,7 @@
   "stage": "test-execution",
   "artifactPath": "artifacts/{workflowId}/04-test-execution/execution-round-{N}.json",
   "requiredKeys": ["storyId", "workflowId", "executionRound", "scope", "branchName", "pullRequestUrl", "specFiles", "command", "reportPath", "Status", "totals", "results", "faultyTests", "blockers"],
-  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "optionalKeys": ["pendingDecision", "decision"],
   "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
   "allowedOutcome": ["PASSED", "FAILED", "SKIPPED", "NOT_RUN"],
   "allowedClassification": ["FAULTY_TEST", "ACTUAL_FAILURE", "UNCERTAIN", null],

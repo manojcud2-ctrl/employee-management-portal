@@ -1,6 +1,6 @@
 ---
 name: agent-workflow-contract
-description: Shared rules for QA workflow stage agents: asking the user with ask_user one question at a time, recording pendingQuestion and pendingDecision in the artifact, artifact check and write rules, Status values, and the read-only memory input and output contract. Use when a QA stage agent must ask the user, write or update a stage artifact, or handle memory context.
+description: Shared rules for QA workflow stage agents: asking the user with ask_user one question at a time, recording open questions in pendingDecision and answered ones in decision, artifact check and write rules, Status values, and the read-only memory input and output contract. Use when a QA stage agent must ask the user, write or update a stage artifact, or handle memory context.
 user-invocable: false
 disable-model-invocation: false
 ---
@@ -22,11 +22,13 @@ Stage agents run in the main session, which holds `ask_user`, so they ask the us
 
 When an approval, clarification, or decision is needed:
 1. Stop the step that depends on the answer. Do not change anything that relies on it.
-2. Set `Status` to `CURRENT` (if the artifact has no other open work) and write `pendingQuestion` into the artifact: `{ "gate", "question", "options", "details" }`. Save it before asking, so a session that stops mid-question can resume.
+2. Set `Status` to `CURRENT` (if the artifact has no other open work) and add the question to `pendingDecision`, an array of open questions: `{ "gate", "question", "options", "details" }`. Save it before asking, so a session that stops mid-question can resume.
 3. Call `ask_user` with that one question. Ask one question per call. Never combine several questions in one form. Wait for the answer.
-4. Write `pendingDecision` (`{ "decision", "answeredAt" }`) into the artifact, clear `pendingQuestion`, and continue from that point.
+4. Move the question into `decision` as `{ "gate", "question", "answer", "answeredAt" }`, remove it from `pendingDecision`, and continue from that point. Every answered question stays in `decision`.
 
-The orchestrator copies `pendingQuestion` and `pendingDecision` into `workflow-state.json` the next time it runs. It never fills in an answer itself.
+`pendingDecision` must be `[]` when no question is open. A stage cannot be `COMPLETED` while it has entries.
+
+The orchestrator copies `pendingDecision` into `workflow-state.json` the next time it runs. It never fills in an answer itself.
 
 Never infer approval from silence. A gate is closed only by the user's answer.
 

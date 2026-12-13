@@ -4,15 +4,23 @@
   "requiredKeys": ["storyId", "workflowId", "Status", "title", "businessObjective", "requirements", "gaps", "assumptions", "summary"],
   "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
   "stringArrayKeys": ["requirements", "gaps", "assumptions"],
-  "optionalKeys": ["pendingQuestion", "pendingDecision"],
+  "optionalKeys": ["pendingDecision", "decision"],
+  "decisionShape": {
+    "pendingDecision": "Array of open questions: { gate, question, options, details }. Empty array [] when no question is open.",
+    "decision": "Array of answered questions: { gate, question, answer, answeredAt }. Every answered question is kept here."
+  },
   "rules": {
     "noExtraKeys": true,
-    "completedRequiresNoGapsOrAssumptions": true,
+    "gapFields": ["gaps", "assumptions"],
+    "requiredApprovalGates": ["story-analysis-approval"],
+    "gapApprovalGate": "gap-approval",
+    "gapApprovalAnswer": "Approved",
+    "analysisApprovalAnswer": "Approve",
     "failedRequiresEmptyRequirements": true,
     "noSecrets": true
   },
   "forbiddenKeys": ["testCases", "automationScripts", "stories"],
-  "gates": ["story-clarifications"],
+  "gates": ["story-clarifications", "gap-approval", "story-analysis-approval"],
   "example": {
     "storyId": "EMP-101",
     "workflowId": "wf-12345",
@@ -27,6 +35,15 @@
       "Clarify the expected validation message for duplicate email addresses."
     ],
     "assumptions": [],
-    "summary": "Clarification is required before test-design readiness can be confirmed."
+    "summary": "Clarification is required before test-design readiness can be confirmed.",
+    "pendingDecision": [
+      {
+        "gate": "story-clarifications",
+        "question": "What message should appear for a duplicate email?",
+        "options": ["Show the existing-email message", "Other"],
+        "details": "The Jira story does not define the message."
+      }
+    ],
+    "decision": []
   }
 }
