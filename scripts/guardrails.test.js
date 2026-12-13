@@ -2,7 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { screenInput, screenOutput, checkContract, checkJiraStory, contractFor } = require('./guardrails');
+const { screenInput, screenOutput, checkContract, checkJiraStory, contractFor, checkReviewLoop } = require('./guardrails');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 const story = {
   title: 'Create a new employee record',
@@ -41,6 +44,22 @@ test('contract blocks COMPLETED while a gap is not approved', () => {
 test('contract allows COMPLETED once the gap approval is recorded in decision', () => {
   const decision = [{ gate: 'gap-approval', question: 'Label conflict', answer: 'Approved', answeredAt: '2026-12-13T11:00:00Z' }];
   assert.deepEqual(checkContract({ ...base, Status: 'COMPLETED', gaps: ['Label conflict'], decision }, spec), []);
+});
+
+test('contract matches object gaps by requirement text', () => {
+  const coverageSpec = { ...spec, requiredKeys: ['Status', 'coverageGaps'], stringArrayKeys: [], rules: { ...spec.rules, gapFields: ['coverageGaps'] } };
+  const gap = { requirement: 'Button sits top right', reason: 'Excluded by user decision' };
+  const base2 = { Status: 'CURRENT', coverageGaps: [gap] };
+  const decision = [{ gate: 'gap-approval', question: 'Button sits top right', answer: 'Approved', answeredAt: '2026-12-13T11:00:00Z' }];
+  assert.deepEqual(checkContract({ ...base2, Status: 'COMPLETED', decision }, coverageSpec), []);
+  const findings = checkContract({ ...base2, Status: 'COMPLETED' }, coverageSpec);
+  assert.ok(findings.some((finding) => finding.match === 'COMPLETED with unapproved gap or assumption: Button sits top right'));
+});
+
+test('contract blocks a decision entry without answeredAt', () => {
+  const decision = [{ gate: 'gap-approval', question: 'Label conflict', answer: 'Approved' }];
+  const findings = checkContract({ ...base, decision }, spec);
+  assert.ok(findings.some((finding) => finding.match === 'decision entry without answeredAt: Label conflict'));
 });
 
 test('jira shape accepts the exact save format', () => {
@@ -94,4 +113,20 @@ test('output screening flags requirements with no link to the story', () => {
 test('output screening passes a grounded requirement', () => {
   const artifact = { requirements: ['Reject saving when the email is already in use'] };
   assert.equal(screenOutput(artifact, story).pass, true);
+});
+
+test('review loop fails when a CHANGES_REQUESTED round has no revision', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-'));
+  fs.mkdirSync(path.join(dir, '05-code-review'));
+  fs.writeFileSync(path.join(dir, '05-code-review', 'review-round-1.json'), JSON.stringify({ verdict: 'CHANGES_REQUESTED' }));
+  assert.equal(checkReviewLoop(dir)[0].type, 'review-loop');
+});
+
+test('review loop passes once the matching revision exists', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-'));
+  fs.mkdirSync(path.join(dir, '05-code-review'));
+  fs.mkdirSync(path.join(dir, '06-revision'));
+  fs.writeFileSync(path.join(dir, '05-code-review', 'review-round-1.json'), JSON.stringify({ verdict: 'CHANGES_REQUESTED' }));
+  fs.writeFileSync(path.join(dir, '06-revision', 'revision-review-1.json'), JSON.stringify({ Status: 'COMPLETED' }));
+  assert.deepEqual(checkReviewLoop(dir), []);
 });

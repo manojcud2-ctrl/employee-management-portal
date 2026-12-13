@@ -22,10 +22,14 @@ The main session calls one of these operations. Each returns JSON.
 | `start` | Creates a new workflow ID or validates a resumed one, and creates `workflow-state.json`. |
 | `next` | Reads the state and artifacts and returns a run plan: `stage`, `agent`, `inputArtifact`, `memoryContext`, `pendingDecision` (open questions, `[]` when none), or `done`. |
 | `check` | Runs the input or output guardrails on a stage artifact and records the result. Returns `accept`, `reject`, or `review`. |
-| `record` | Writes the stage's open `pendingDecision` entries, moves answered entries to `history`, or records a `Status` change in `workflow-state.json`. |
-| `pause` / `resume` | Sets or clears `paused`. |
+| `record` | `node scripts/workflow-state.js mirror <workflow-dir> <stage-artifact>` copies an artifact's open `pendingDecision` into the state. `node scripts/workflow-state.js open-gate <workflow-dir> <gate.json>` opens an orchestrator gate. `node scripts/workflow-state.js answer-gate <workflow-dir> <gate-name> <answer>` records the user's answer and appends it to `history`. |
+| `pause` / `resume` | `node scripts/workflow-state.js pause <workflow-dir> <reason>` and `node scripts/workflow-state.js resume <workflow-dir>`. |
+| `sync` | `node scripts/workflow-state.js sync <workflow-dir>`. Derives `currentStage`, `executionRound`, `reviewRound`, and `history` from the stage artifacts and writes `workflow-state.json`. Keeps `paused`, `pausedAt`, `pauseReason`, `gate`, and `pendingDecision`. |
+| `check` (state) | `node scripts/workflow-state.js check <workflow-dir>`. Exits 1 when the state file differs from what the artifacts imply. |
 
-The run plan tells the main session which stage file to run and with what inputs. The orchestrator never copies an answer the user did not give.
+`workflow-state.json` is written only by `scripts/workflow-state.js`. Never edit it by hand. Run `sync` after every stage artifact is written or changed, and run `check` before a stage advances or completes. If `check` fails, run `sync` and then re-check.
+
+The run plan tells the main session which stage file to run and with what inputs. The orchestrator never copies an answer the user did not give. tells the main session which stage file to run and with what inputs. The orchestrator never copies an answer the user did not give.
 
 ## Workflow
 
@@ -122,10 +126,11 @@ The structure is defined by `.github/contracts/workflow-state.json` (`requiredKe
 - `pendingDecision` is the array of open questions for the current stage, mirrored from the stage artifact. It is `[]` when no question is open.
 - `executionRound` and `reviewRound` count the test execution and code review rounds.
 - `history` is appended each time a stage starts or returns. Every `timestamp`, `answeredAt`, and `updatedAt` is ISO 8601 UTC with a `Z` suffix (for example `new Date().toISOString()`). Append entries in the order they happen. Never insert or backdate an entry.
-- Write this file only through the orchestrator. Stage agents never read or write it.
+- Write this file only through `scripts/workflow-state.js`. Stage agents never read or write it.
+- `currentStage`, `executionRound`, `reviewRound`, and `history` are derived by `sync` and must never be hand-edited. Hand edits caused the drift in wf-20261213173600 (state said stage 4 while the artifacts were at stage 5).
 
 ### Legacy workflows
-If `artifacts/{workflowId}/` exists but has no `workflow-state.json` (for example `wf-12345`), create the file from the artifacts on first use. Derive `storyId` from the artifacts, set `paused` to `false`, set `currentStage` and `history` from the artifact statuses, and set `executionRound` and `reviewRound` to `0`. Do not change any stage artifact while creating the file.
+If `artifacts/{workflowId}/` exists but has no `workflow-state.json` (for example `wf-12345`), run `node scripts/workflow-state.js sync artifacts/{workflowId}`. It creates the file from the artifacts and does not change any stage artifact. Set `storyId` and `paused` as before if the script did not.
 
 ## Agent Memory
 The workflow has two memory stores. Both are accessed only through `scripts/memory.js` (Node, no dependencies). The orchestrator is the only writer.
@@ -223,7 +228,7 @@ Use the artifacts as the source of truth for stage progress. The state file adds
 | Stage N artifact `COMPLETED` and stage N+1 missing | Start stage N+1 |
 | Any artifact `FAILED` | Open the `stage-failure` gate: retry that stage or stop |
 
-If `currentStage` in the state file disagrees with the artifacts, trust the artifacts and update the state file.
+If `currentStage` in the state file disagrees with the artifacts, trust the artifacts and run `node scripts/workflow-state.js sync artifacts/{workflowId}`.
 
 Do not overwrite a stage artifact that belongs to another story or workflow. Do not edit stage artifacts directly. Only the owning agent writes them.
 
@@ -296,7 +301,7 @@ After stage 3, run stage 4 (Test Execution Agent). It writes `04-test-execution/
 
 Per execution round (starting at 1):
 
-1. Increment `executionRound` in `workflow-state.json`. If it would exceed 3, open the `limit-reached` gate.
+1. Run `node scripts/workflow-state.js sync artifacts/{workflowId}` after the review round file is written. `executionRound` is derived from the execution round files, so do not edit it by hand. If the new round would exceed 3, open the `limit-reached` gate before starting it.
 2. Run the Test Automator in revision mode with `source` = `TEST_EXECUTION`. Pass it the path to `execution-round-{N}.json`, which lists the faulty tests, and the automation artifact path. It writes `06-revision/revision-execution-{N}.json`.
 3. Read `revision-execution-{N}.json`:
    - `Status` = `COMPLETED`: Re-run stage 4 as the next execution round.
@@ -315,7 +320,7 @@ Per round N (starting at 1):
    - `verdict` = `APPROVED` and `prApproved` = `true`: `code-review.json` is `COMPLETED`. Stop the loop.
    - `verdict` = `CHANGES_REQUESTED`: Continue to step 3.
    - `verdict` = `null` or the user declined the approval: Stop, and handle it as `CURRENT`.
-3. Increment `reviewRound` in `workflow-state.json` only when a new revision starts. If `reviewRound` would exceed 3, open the `limit-reached` gate.
+3. Run `node scripts/workflow-state.js sync artifacts/{workflowId}` when a new revision starts, so `reviewRound` is derived from the review round files. If `reviewRound` would exceed 3, open the `limit-reached` gate.
 4. Run stage 3 in revision mode (Test Automator) with `source` = `CODE_REVIEW`. Pass it the path to `review-round-{N}.json` and the `pullRequestUrl`. It writes `06-revision/revision-review-{N}.json`, pushes fixes to the existing branch, and replies to or resolves threads. It must not modify `03-automation/automation.json`.
 5. Read `revision-review-{N}.json`:
    - `Status` = `COMPLETED`: Start round N+1 at step 1. The Code Reviewer checks only the commits after `reviewedCommitSha` and re-checks each open `findingId`.
@@ -324,7 +329,9 @@ Per round N (starting at 1):
 
 Round 1 only: the Test Automator asks the user to approve its revision plan. Later rounds proceed without that approval. Stage 5 is `COMPLETED` only when the pull request is approved and the user has given the final approval.
 
-Track the rounds in `executionRound` and `reviewRound` of `workflow-state.json`. Set each to the latest round when its stage finishes.
+Before stage 5 can be marked `COMPLETED` or the run moves past it, run `node scripts/guardrails.js loop <workflow-dir>`. It fails when any `review-round-{N}.json` has `verdict` = `CHANGES_REQUESTED` and no matching `06-revision/revision-review-{N}.json` with `Status` = `COMPLETED` or `CURRENT`. If it fails, go back to step 3 of the current round. Findings from a Code Reviewer round are never fixed by the main session, by the orchestrator, or by any agent other than the Test Automator in revision mode.
+
+Track the rounds in `executionRound` and `reviewRound` of `workflow-state.json`. `sync` derives them from the round files, so no step sets them by hand.
 
 Artifacts for these loops:
 
@@ -357,6 +364,7 @@ Do not:
 
 - Analyze stories, design test cases, write automation code, or review code.
 - Retrieve Jira issues or Qase cases directly. Delegate to the owning agent.
+- Edit application, test, or automation code to fix review findings or test failures, in the main session or in any agent other than the owning stage agent. Route every finding through the Test Automator revision mode.
 - Edit stage artifacts, repository files, Jira, or Qase. Each stage agent is the single owner of its own artifacts (for example `automation.json` belongs to the Test Automator, `execution-round-{N}.json` to the Test Execution Agent, and `review-round-{N}.json` and `code-review.json` to the Code Reviewer). The orchestrator never repairs, removes keys from, or completes those files. If one is wrong, open `artifact-conflict` or re-run the owning stage. The only files the orchestrator writes are `workflow-state.json` and the memory files, which change only through `scripts/memory.js`. Create only the missing stage folder before invoking a stage (see Invoking Stage Agents). Do not write `signoff.json` or any other stage artifact.
 - Save a fact to long-term memory without a recorded `memory-approval` decision, or edit `procedural-memory.json` or `events.jsonl` by hand.
 - Approve on the user's behalf.

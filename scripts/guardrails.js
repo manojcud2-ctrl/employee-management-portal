@@ -82,6 +82,12 @@ function contractFor(artifactPath) {
   return null;
 }
 
+// A gap is either a plain string (Story Analyst gaps) or {requirement, reason} (test-designer coverageGaps).
+// Approval decisions match on the requirement text.
+function gapKey(item) {
+  return item && typeof item === 'object' ? item.requirement : item;
+}
+
 // Enforces the stage contract: required and optional keys, noExtraKeys, forbidden keys, Status, and Status-specific rules.
 function checkContract(artifact, spec) {
   const findings = [];
@@ -113,6 +119,9 @@ function checkContract(artifact, spec) {
   for (const key of ['pendingDecision', 'decision']) {
     if (key in artifact && !Array.isArray(artifact[key])) add(`${key} must be an array`);
   }
+  for (const entry of list('decision')) {
+    if (!entry || typeof entry.answeredAt !== 'string' || !entry.answeredAt) add(`decision entry without answeredAt: ${entry && entry.question}`);
+  }
   if (artifact.Status === 'COMPLETED' && list('pendingDecision').length) add('COMPLETED with open pendingDecision entries');
   if (artifact.Status === 'COMPLETED' && spec.rules && spec.rules.gapFields) {
     const decisions = list('decision');
@@ -122,7 +131,7 @@ function checkContract(artifact, spec) {
       if (!approved) add(`COMPLETED without ${gate} approval`);
     }
     for (const item of spec.rules.gapFields.flatMap((key) => list(key))) {
-      if (!answered(spec.rules.gapApprovalGate, item, spec.rules.gapApprovalAnswer)) add(`COMPLETED with unapproved gap or assumption: ${item}`);
+      if (!answered(spec.rules.gapApprovalGate, gapKey(item), spec.rules.gapApprovalAnswer)) add(`COMPLETED with unapproved gap or assumption: ${gapKey(item)}`);
     }
   }
   if (spec.rules && spec.rules.failedRequiresEmptyRequirements && artifact.Status === 'FAILED' && list('requirements').length) {
@@ -185,8 +194,39 @@ function screenOutput(artifact, jiraStory, spec) {
   return { pass: findings.length === 0, findings };
 }
 
+// Every CHANGES_REQUESTED code-review round must be followed by a revision file for the same round.
+// Without one, the workflow advanced without the Test Automator fixing the review findings.
+function checkReviewLoop(workflowDir) {
+  const reviewDir = path.join(workflowDir, '05-code-review');
+  const revisionDir = path.join(workflowDir, '06-revision');
+  if (!fs.existsSync(reviewDir)) return [];
+  const findings = [];
+  for (const file of fs.readdirSync(reviewDir)) {
+    const match = /^review-round-(\d+)\.json$/.exec(file);
+    if (!match) continue;
+    const round = Number(match[1]);
+    const review = JSON.parse(fs.readFileSync(path.join(reviewDir, file), 'utf8').replace(/^\uFEFF/, ''));
+    if (review.verdict !== 'CHANGES_REQUESTED') continue;
+    const revisionFile = path.join(revisionDir, `revision-review-${round}.json`);
+    if (!fs.existsSync(revisionFile)) {
+      findings.push({ type: 'review-loop', match: `round ${round} is CHANGES_REQUESTED with no revision-review-${round}.json` });
+      continue;
+    }
+    const revision = JSON.parse(fs.readFileSync(revisionFile, 'utf8').replace(/^\uFEFF/, ''));
+    if (revision.Status !== 'COMPLETED' && revision.Status !== 'CURRENT') {
+      findings.push({ type: 'review-loop', match: `revision-review-${round}.json has Status ${revision.Status}` });
+    }
+  }
+  return findings;
+}
+
 function main(argv) {
   const [command, ...rest] = argv;
+  if (command === 'loop' && rest.length === 1) {
+    const findings = checkReviewLoop(rest[0]);
+    console.log(JSON.stringify({ pass: findings.length === 0, findings }, null, 2));
+    return findings.length === 0 ? 0 : 1;
+  }
   if (command === 'input' && rest.length === 1) {
     const result = screenInput(fs.readFileSync(rest[0], 'utf8'));
     console.log(JSON.stringify({ pass: result.pass, findings: result.findings }, null, 2));
@@ -211,6 +251,7 @@ function main(argv) {
   console.error('Usage: node scripts/guardrails.js input <text-file>');
   console.error('       node scripts/guardrails.js jira <jira-story.json>');
   console.error('       node scripts/guardrails.js output <artifact.json> [input.json with jiraStory]');
+  console.error('       node scripts/guardrails.js loop <workflow-dir>');
   return 2;
 }
 
@@ -218,5 +259,5 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { screenInput, screenOutput, checkGrounding, checkContract, checkJiraStory, contractFor, INJECTION_PATTERNS, PII_PATTERNS };
+module.exports = { screenInput, screenOutput, checkGrounding, checkContract, checkJiraStory, checkReviewLoop, contractFor, gapKey, INJECTION_PATTERNS, PII_PATTERNS };
 

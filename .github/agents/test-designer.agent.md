@@ -135,7 +135,7 @@ The structure is defined by `.github/contracts/test-designer.json` (`requiredKey
 - `reviewId`: Qase review ID when a review was opened; otherwise `null`.
 - `testType`: `POSITIVE`, `NEGATIVE`, or `BOUNDARY`.
 - `creationStatus`: `PENDING`, `REVIEW_PENDING`, `CREATED`, `FAILED`, or `CLARIFICATION_REQUIRED`.
-- `coverageGaps`: Every requirement that could not be adequately covered, with a reason.
+- `coverageGaps`: Every requirement that could not be adequately covered, as `{ "requirement": "...", "reason": "..." }`.
 - `summary`: Concise description of the current processing state.
 
 Rules:

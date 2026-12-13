@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { screenOutput } = require('./guardrails');
+const { screenOutput, gapKey } = require('./guardrails');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -54,9 +54,9 @@ function gradeArtifact(artifact, fixture, spec) {
     const decisions = Array.isArray(artifact.decision) ? artifact.decision : [];
     const pending = Array.isArray(artifact.pendingDecision) ? artifact.pendingDecision : [];
     if (pending.length) fail('COMPLETED with open pendingDecision entries');
-    const approvedGap = (item) => decisions.some((entry) => entry && entry.gate === spec.rules.gapApprovalGate && entry.question === item && entry.answer === spec.rules.gapApprovalAnswer);
+    const approvedGap = (item) => decisions.some((entry) => entry && entry.gate === spec.rules.gapApprovalGate && entry.question === gapKey(item) && entry.answer === spec.rules.gapApprovalAnswer);
     for (const item of (spec.rules.gapFields || []).flatMap((key) => (Array.isArray(artifact[key]) ? artifact[key] : []))) {
-      if (!approvedGap(item)) fail(`COMPLETED with unapproved gap or assumption: ${item}`);
+      if (!approvedGap(item)) fail(`COMPLETED with unapproved gap or assumption: ${gapKey(item)}`);
     }
   }
   if (spec.rules.failedRequiresEmptyRequirements && artifact.Status === 'FAILED' && requirements.length) {

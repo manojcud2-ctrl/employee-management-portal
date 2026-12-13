@@ -107,6 +107,15 @@ If gaps or assumptions remain:
 
 Never infer approval.
 
+## Completion Sequence
+Set `Status` = `COMPLETED` only as the final write, in this order:
+1. Confirm every gap and every assumption has a `gap-approval` entry in `decision`, and `pendingDecision` is `[]`.
+2. Confirm the `story-analysis-approval` entry is in `decision`.
+3. Save the artifact with `Status` = `CURRENT` and run `node scripts/guardrails.js output <story-analysis.json> <jira-story.json>`. Do not proceed unless it passes.
+4. Change `Status` to `COMPLETED`, save, and run the same guardrail command again. Report `COMPLETED` only if it passes.
+
+Each `decision` entry's `answeredAt` is the actual time of the user's answer, taken from the current datetime. Do not estimate it.
+
 ## Artifact Rules
 Follow the Artifact Rules in the `agent-workflow-contract` skill. Do not modify Jira or other repository files.
 

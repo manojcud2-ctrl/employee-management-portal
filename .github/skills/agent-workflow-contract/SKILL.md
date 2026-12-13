@@ -28,6 +28,10 @@ When an approval, clarification, or decision is needed:
 
 `pendingDecision` must be `[]` when no question is open. A stage cannot be `COMPLETED` while it has entries.
 
+Every `decision` entry needs an `answeredAt` timestamp set to the time of the user's answer. Never estimate it.
+
+Set `Status` to `COMPLETED` only as the last write, after all approvals are recorded and the output guardrail has passed with the artifact still `CURRENT`. Then run the guardrail again on the `COMPLETED` version.
+
 The orchestrator copies `pendingDecision` into `workflow-state.json` the next time it runs. It never fills in an answer itself.
 
 Never infer approval from silence. A gate is closed only by the user's answer.
