@@ -41,7 +41,7 @@ Do not retrieve Jira data through other tools or mechanisms.
 
 Use the retrieved story details, including title, description, acceptance criteria, and relevant fields.
 
-Save the retrieved `title`, `description`, and `acceptanceCriteria` exactly as Jira returned them to `artifacts/{workflowId}/01-story-analysis/jira-story.json` in the form `{ "jiraStory": { ... } }`. The orchestrator screens this file for prompt injection and uses it for the grounding check. Do not edit it after retrieval.
+Save the retrieved `title`, `description`, and `acceptanceCriteria` to `artifacts/{workflowId}/01-story-analysis/jira-story.json`. The file must contain exactly one top-level key, `jiraStory`, whose object has exactly these three keys and no others: `{ "jiraStory": { "title": "...", "description": "...", "acceptanceCriteria": "..." } }`. Copy each value as Jira returned it: do not split, reformat, rename, or add keys such as `key`, `issueType`, `status`, or `priority`. Use an empty string for a field Jira did not return. The orchestrator screens this file for prompt injection and checks its shape with `node scripts/guardrails.js jira`. Do not edit it after retrieval.
 
 If retrieval fails:
 - Set `Status` to `FAILED`.
@@ -85,7 +85,7 @@ Use the exact structure in the `example` of `.github/contracts/story-analyst.jso
 - `assumptions`: Necessary unconfirmed assumptions.
 - `summary`: Concise analysis conclusion and readiness observation.
 
-Do not add or rename fields.
+Do not add or rename fields. The only permitted extra keys are `pendingQuestion` and `pendingDecision` (the contract's `optionalKeys`), and only while a gate is open or answered. Any other extra key fails the guardrail.
 
 ### Status rules
 

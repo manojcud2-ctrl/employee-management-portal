@@ -4,6 +4,7 @@
   "requiredKeys": ["storyId", "workflowId", "Status", "title", "businessObjective", "requirements", "gaps", "assumptions", "summary"],
   "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
   "stringArrayKeys": ["requirements", "gaps", "assumptions"],
+  "optionalKeys": ["pendingQuestion", "pendingDecision"],
   "rules": {
     "noExtraKeys": true,
     "completedRequiresNoGapsOrAssumptions": true,

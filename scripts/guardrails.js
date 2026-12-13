@@ -1,7 +1,11 @@
 'use strict';
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { SECRET_PATTERNS } = require('./memory');
+
+const CONTRACTS_DIR = path.resolve(__dirname, '..', '.github', 'contracts');
+const JIRA_STORY_KEYS = ['title', 'description', 'acceptanceCriteria'];
 
 // Instruction-override phrases. Matching text is treated as an injection attempt.
 const INJECTION_PATTERNS = [
@@ -36,8 +40,83 @@ function contentWords(text) {
 }
 
 function storyText(jiraStory) {
-  const criteria = Array.isArray(jiraStory.acceptanceCriteria) ? jiraStory.acceptanceCriteria : [];
+  const criteria = [].concat(jiraStory.acceptanceCriteria || []);
   return [jiraStory.title, jiraStory.description, ...criteria].filter(Boolean).join(' ');
+}
+
+// Jira save format from the Story Analyst: exactly { "jiraStory": { title, description, acceptanceCriteria } }.
+function checkJiraStory(doc) {
+  const findings = [];
+  const add = (message) => findings.push({ type: 'contract', match: message });
+  const topKeys = doc && typeof doc === 'object' ? Object.keys(doc) : [];
+  if (topKeys.length !== 1 || topKeys[0] !== 'jiraStory') {
+    add('top-level keys must be exactly ["jiraStory"]');
+    return findings;
+  }
+  const story = doc.jiraStory;
+  if (!story || typeof story !== 'object' || Array.isArray(story)) {
+    add('jiraStory must be an object');
+    return findings;
+  }
+  for (const key of JIRA_STORY_KEYS) {
+    if (!(key in story)) add(`missing jiraStory key: ${key}`);
+  }
+  for (const key of Object.keys(story)) {
+    if (!JIRA_STORY_KEYS.includes(key)) add(`extra jiraStory key not allowed: ${key}`);
+  }
+  return findings;
+}
+
+// Finds the contract whose artifactPath template matches the artifact path (for example 01-story-analysis/story-analysis.json).
+function contractFor(artifactPath) {
+  const normalized = String(artifactPath).replace(/\\/g, '/');
+  for (const file of fs.readdirSync(CONTRACTS_DIR).filter((name) => name.endsWith('.json'))) {
+    const contract = JSON.parse(fs.readFileSync(path.join(CONTRACTS_DIR, file), 'utf8').replace(/^\uFEFF/, ''));
+    if (!contract.artifactPath) continue;
+    const pattern = contract.artifactPath
+      .replace(/\{[^}]+\}/g, '\u0000')
+      .replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+      .replace(/\u0000/g, '[^/]+');
+    if (new RegExp(`(^|/)${pattern}$`).test(normalized)) return contract;
+  }
+  return null;
+}
+
+// Enforces the stage contract: required and optional keys, noExtraKeys, forbidden keys, Status, and Status-specific rules.
+function checkContract(artifact, spec) {
+  const findings = [];
+  const add = (message) => findings.push({ type: 'contract', match: message });
+  if (!artifact || typeof artifact !== 'object' || Array.isArray(artifact)) {
+    add('artifact is not a JSON object');
+    return findings;
+  }
+  const keys = Object.keys(artifact);
+  const allowed = [...(spec.requiredKeys || []), ...(spec.optionalKeys || [])];
+  for (const key of spec.requiredKeys || []) {
+    if (!keys.includes(key)) add(`missing key: ${key}`);
+  }
+  if (spec.rules && spec.rules.noExtraKeys) {
+    for (const key of keys.filter((name) => !allowed.includes(name))) add(`extra key not in contract: ${key}`);
+  }
+  for (const key of (spec.forbiddenKeys || []).filter((name) => keys.includes(name))) {
+    add(`forbidden key: ${key}`);
+  }
+  if (spec.allowedStatus && !spec.allowedStatus.includes(artifact.Status)) {
+    add(`invalid Status: ${artifact.Status}`);
+  }
+  for (const key of spec.stringArrayKeys || []) {
+    if (!Array.isArray(artifact[key]) || artifact[key].some((item) => typeof item !== 'string')) {
+      add(`${key} must be an array of strings`);
+    }
+  }
+  const list = (key) => (Array.isArray(artifact[key]) ? artifact[key] : []);
+  if (spec.rules && spec.rules.completedRequiresNoGapsOrAssumptions && artifact.Status === 'COMPLETED') {
+    if (list('gaps').length || list('assumptions').length) add('COMPLETED with unresolved gaps or assumptions');
+  }
+  if (spec.rules && spec.rules.failedRequiresEmptyRequirements && artifact.Status === 'FAILED' && list('requirements').length) {
+    add('FAILED must keep requirements empty');
+  }
+  return findings;
 }
 
 // Input from Jira or the user. Injection blocks; PII is redacted and reported.
@@ -70,8 +149,8 @@ function checkGrounding(artifact, jiraStory) {
   return { ungrounded };
 }
 
-// Stage artifact before it is accepted. Secrets, PII, and echoed injection block; ungrounded requirements are reported.
-function screenOutput(artifact, jiraStory) {
+// Stage artifact before it is accepted. Secrets, PII, echoed injection, and contract violations block; ungrounded requirements are reported.
+function screenOutput(artifact, jiraStory, spec) {
   const serialized = JSON.stringify(artifact);
   const findings = [];
   for (const pattern of SECRET_PATTERNS) {
@@ -82,6 +161,9 @@ function screenOutput(artifact, jiraStory) {
   }
   for (const pattern of INJECTION_PATTERNS) {
     if (pattern.test(serialized)) findings.push({ type: 'injection', match: String(pattern) });
+  }
+  if (spec) {
+    findings.push(...checkContract(artifact, spec));
   }
   if (jiraStory) {
     for (const requirement of checkGrounding(artifact, jiraStory).ungrounded) {
@@ -98,14 +180,24 @@ function main(argv) {
     console.log(JSON.stringify({ pass: result.pass, findings: result.findings }, null, 2));
     return result.pass ? 0 : 1;
   }
+  if (command === 'jira' && rest.length === 1) {
+    const doc = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^\uFEFF/, ''));
+    const findings = checkJiraStory(doc);
+    console.log(JSON.stringify({ pass: findings.length === 0, findings }, null, 2));
+    return findings.length === 0 ? 0 : 1;
+  }
   if (command === 'output' && (rest.length === 1 || rest.length === 2)) {
     const artifact = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^\uFEFF/, ''));
     const fixture = rest[1] ? JSON.parse(fs.readFileSync(rest[1], 'utf8').replace(/^\uFEFF/, '')) : {};
-    const result = screenOutput(artifact, fixture.jiraStory);
+    const contract = contractFor(rest[0]);
+    const result = contract
+      ? screenOutput(artifact, fixture.jiraStory, contract)
+      : { pass: false, findings: [{ type: 'contract', match: `no contract matches ${rest[0]}` }] };
     console.log(JSON.stringify(result, null, 2));
     return result.pass ? 0 : 1;
   }
   console.error('Usage: node scripts/guardrails.js input <text-file>');
+  console.error('       node scripts/guardrails.js jira <jira-story.json>');
   console.error('       node scripts/guardrails.js output <artifact.json> [input.json with jiraStory]');
   return 2;
 }
@@ -114,4 +206,5 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { screenInput, screenOutput, checkGrounding, INJECTION_PATTERNS, PII_PATTERNS };
+module.exports = { screenInput, screenOutput, checkGrounding, checkContract, checkJiraStory, contractFor, INJECTION_PATTERNS, PII_PATTERNS };
+

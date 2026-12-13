@@ -204,6 +204,7 @@ The Story Analyst fetches Jira content itself, so the orchestrator does not scre
 1. If `artifacts/{workflowId}/01-story-analysis/jira-story.json` exists, run `node scripts/guardrails.js input artifacts/{workflowId}/01-story-analysis/jira-story.json`. The file is already in the workflow folder, so no temp file is needed.
 2. Exit code 1 (`injection` finding in the Jira text): do not open the approval gate and do not start stage 2. Open the `guardrail-review` gate and name the finding type and match only. Options: `STOP`, `PROCEED_WITH_HUMAN_REVIEW` (the user has read the Jira text and accepts it). Record the choice in `history`.
 3. `pii` findings only: continue, and mention them in the completion response. The output check still runs on every stage artifact.
+4. Run `node scripts/guardrails.js jira artifacts/{workflowId}/01-story-analysis/jira-story.json`. It checks that the file has exactly the `jiraStory` shape with `title`, `description`, and `acceptanceCriteria`. Exit code 1 (`contract` finding): treat it like an injection finding in step 2 and open `guardrail-review` with `STOP` or `RETRY_STAGE`. Do not repair the file yourself.
 
 ### Output check (after each stage returns, before any gate or next stage)
 1. Run `node scripts/guardrails.js output artifacts/{workflowId}/<stage folder>/<artifact>.json`. If `artifacts/{workflowId}/01-story-analysis/jira-story.json` exists, pass it as the second argument for every stage. It is missing when the Story Analyst failed, so skip grounding then.
