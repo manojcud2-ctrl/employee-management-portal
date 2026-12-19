@@ -1,0 +1,40 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261219081714",
+  "source": "CODE_REVIEW",
+  "sourceRound": 1,
+  "sourceFile": "artifacts/wf-20261219081714/05-code-review/review-round-1.json",
+  "Status": "COMPLETED",
+  "branchName": "automation/EMP-4-20261219094601",
+  "commitSha": "29ee655",
+  "addressedFindings": [
+    {
+      "findingId": "R1-F001",
+      "action": "FIXED",
+      "commitSha": "29ee655",
+      "note": "Removed the workflow automation metadata artifact from the branch and pull request diff."
+    },
+    {
+      "findingId": "R1-F002",
+      "action": "FIXED",
+      "commitSha": "29ee655",
+      "note": "Replaced the header-specific locator with a main-scoped Add Employee role locator."
+    }
+  ],
+  "notAddressedFindings": [],
+  "threadsResolved": [],
+  "staticChecks": [
+    {
+      "command": "npx.cmd tsc --noEmit --target ES2020 --module commonjs --moduleResolution node tests/e2e/pages/DashboardPage.ts tests/e2e/fixtures.ts tests/e2e/portal.spec.ts",
+      "result": "PASSED"
+    }
+  ],
+  "summary": "Approved revision applied R1-F001 and R1-F002 on branch automation/EMP-4-20261219094601. The workflow automation metadata artifact was removed and the Add Employee locator was changed to a dashboard/main-scoped role locator. Static TypeScript compilation passed. GitHub review threads were not posted or resolved.",
+  "decision": [
+    {
+      "gate": "revision-plan-approval",
+      "answer": "APPROVE",
+      "answeredAt": "2026-12-19T13:46:49.691+05:30"
+    }
+  ]
+}
