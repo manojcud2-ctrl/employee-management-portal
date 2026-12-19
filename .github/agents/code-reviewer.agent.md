@@ -68,7 +68,17 @@ Use the GitHub MCP tools (`github/*`) to:
 1. Read the pull request metadata, including title, body, base, head, and changed files.
 2. Read the full diff of the pull request.
 3. Read the full content of every file in `scriptPath` and of any page object, fixture, or config file that the diff changes.
-4. Read the existing comments and review threads so that previously raised items are not repeated.
+4. Read the existing issue comments, review comments, and review threads.
+
+Existing comments are review evidence, not optional context:
+
+- Record each unresolved, actionable comment as a finding or `QUESTION` item. Preserve the PR comment's file and line when available.
+- Do not repeat an existing comment as a duplicate finding. Match by file, line, and description when determining whether the comment is already represented.
+- Do not ignore a comment merely because it was posted outside this round. It counts toward the verdict until resolved or determined to be informational.
+- Re-evaluate resolved, outdated, and dismissed threads: do not keep an issue open if it is demonstrably resolved. Record the resolution evidence.
+- An unresolved comment that requests a behavioral change, a missing assertion, a broken locator, an incorrect traceability item, or another blocking/major correction must be a `BLOCKER` or `MAJOR` finding.
+- An informational or clarifying comment may be `MINOR` or `QUESTION`, but it must still be reported rather than silently ignored.
+- Never set `APPROVED` while an unresolved actionable review comment requires a code change.
 
 Inspect the repository locally only when the GitHub tools cannot provide what is needed. Use `execute` for read-only git commands (for example `git diff main...<branchName>`), never for checkout, reset, or push.
 
@@ -121,21 +131,23 @@ Do not record praise or generic advice as findings.
 ## Verdict
 Set `verdict` from the findings:
 
-- `APPROVED`: No `BLOCKER` or `MAJOR` findings. `MINOR` findings and `QUESTION` items may remain.
+- `APPROVED`: No `BLOCKER` or `MAJOR` findings, including any unresolved actionable PR review comments. `MINOR` findings and `QUESTION` items may remain.
 - `CHANGES_REQUESTED`: At least one `BLOCKER` or `MAJOR` finding.
 
 Set `verdict` to `null` while the round is unfinished.
 
 Open findings from earlier rounds count toward the verdict unless they are marked `FIXED` in `resolvedFindings`.
+Unresolved PR review comments are open review evidence even if they were not authored during the current workflow. Convert them into findings or `QUESTION` items before setting the verdict.
 
 ## Re-review Rounds
 Round 2 and later start from the previous round file, not from scratch.
 
 1. Read the `previousRoundFile` and the `openFindingIds` from `code-review.json`.
 2. Read the commits added to the pull request after `reviewedCommitSha` of the previous round. Use the GitHub MCP tools.
-3. For each open finding, check its file and line in the new head. Set `status` to `FIXED` with the commit SHA as evidence, or `OPEN` with the reason it is still not fixed.
-4. Review the new commits for new issues. Give new findings new `findingId` values in the current round.
-5. Write `review-round-{N}.json` with `resolvedFindings`, `findings`, and `reviewedCommitSha` set to the new head.
+3. Read all existing issue comments, review comments, and review threads again. Include unresolved actionable comments in the round findings.
+4. For each open finding, check its file and line in the new head. Set `status` to `FIXED` with the commit SHA as evidence, or `OPEN` with the reason it is still not fixed.
+5. Review the new commits for new issues. Give new findings new `findingId` values in the current round.
+6. Write `review-round-{N}.json` with `resolvedFindings`, `findings`, and `reviewedCommitSha` set to the new head.
 
 Do not re-open a finding that is `FIXED` without new evidence. Do not drop an `OPEN` finding without evidence of a fix.
 

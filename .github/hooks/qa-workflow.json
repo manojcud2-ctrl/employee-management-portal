@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "command": "node scripts/workflow-hooks.js session-start",
+        "timeoutSec": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "task|runSubagent|run_subagent|functions\\.task",
+        "command": "node scripts/workflow-hooks.js pre-dispatch",
+        "timeoutSec": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "matcher": "task|runSubagent|run_subagent|functions\\.task",
+        "command": "node scripts/workflow-hooks.js post-stage",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
