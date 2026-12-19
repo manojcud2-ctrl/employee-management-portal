@@ -24,7 +24,7 @@
   ],
   "nonAutomatedTestCases": [],
   "blockedTestCases": [],
-  "summary": "Automation completed for the one approved eligible Playwright case using the existing portal spec and dashboard page object. Static validation was attempted; explicit tsc checks could not pass because the project has no usable tsconfig and lacks Node type declarations.",
+  "summary": "Automation completed for the one approved eligible Playwright case using the existing portal spec and dashboard page object. Static validation was attempted; explicit tsc checks could not pass because the project has no usable tsconfig and lacks Node type declarations. Pull request creation failed because gh is unavailable: \"gh : The term 'gh' is not recognized\". The pull-request-creation gate (PROVIDE_PR_URL or SKIP) is needed at code review. Branch: automation/EMP-4-20261219150916.",
   "decision": [
     {
       "gate": "automation-plan-approval",
