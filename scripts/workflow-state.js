@@ -7,18 +7,20 @@
 //
 // Usage:
 //   node scripts/workflow-state.js sync <workflow-dir>                    write workflow-state.json
-//   node scripts/workflow-state.js check <workflow-dir>                   exit 1 when the file has drifted or a completed stage has no episode
+//   node scripts/workflow-state.js check <workflow-dir>                   exit 1 on state drift or execution/review guardrail failures
 //   node scripts/workflow-state.js next <workflow-dir>                    print the next stage, its agent, and memoryContext (read-only)
 //   node scripts/workflow-state.js pause <workflow-dir> <reason>
 //   node scripts/workflow-state.js resume <workflow-dir>
 //   node scripts/workflow-state.js mirror <workflow-dir> <stage-artifact-relative-path>
 //   node scripts/workflow-state.js open-gate <workflow-dir> <gate-json-file>
 //   node scripts/workflow-state.js answer-gate <workflow-dir> <gate-name> <answer>
+//   node scripts/workflow-state.js answer-gate-file <workflow-dir> <gate-name> <answer-json-file>
 
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkReviewLoop, checkPostRevisionExecution, executionPassed, revisionExecutions } = require('./guardrails');
-const { searchMemory, readEpisodes, normalizeStage } = require('./memory');
+const { searchMemory } = require('./memory');
+const { appendSession, recordArtifact, sessionContext, safeData } = require('./session-memory');
 
 const STATE_FILE = 'workflow-state.json';
 const REQUIRED_KEYS = ['workflowId', 'storyId', 'createdAt', 'updatedAt', 'paused', 'pausedAt', 'pauseReason',
@@ -205,7 +207,6 @@ function check(dir) {
   if (historyOf(existing.history) !== historyOf(derived.history)) {
     findings.push({ type: 'state-drift', match: 'history does not match the stage artifacts; run sync' });
   }
-  const episodes = readEpisodes(dir);
   findings.push(...checkReviewLoop(dir));
   const executionRounds = listRounds(dir, ARTIFACTS.execution, EXECUTION_ROUND);
   if (executionRounds.length) {
@@ -216,16 +217,6 @@ function check(dir) {
       findings.push({ type: 'execution-results', match: 'COMPLETED execution does not contain passing results for every automated case' });
     }
   }
-  for (const plan of STAGE_PLAN) {
-    if (!isStageComplete(dir, plan.stage)) continue;
-    const recorded = episodes.some((event) => normalizeStage(event.stage) === normalizeStage(plan.agent));
-    if (!recorded) {
-      findings.push({
-        type: 'memory-episode-missing',
-        match: `stage ${plan.stage} (${plan.agent}) is complete but has no episode in memory/events.jsonl`,
-      });
-    }
-  }
   return findings;
 }
 
@@ -234,8 +225,9 @@ function next(dir) {
   const file = path.join(dir, STATE_FILE);
   const existing = fs.existsSync(file) ? readJson(file) : null;
   const state = deriveState(dir, existing);
+  const context = sessionContext(dir);
   if (Array.from({ length: STAGE_COUNT }, (_, index) => index + 1).every((stage) => isStageComplete(dir, stage))) {
-    return { done: true, workflowId: state.workflowId };
+    return { done: true, workflowId: state.workflowId, ...(context ? { sessionContext: context } : {}) };
   }
   const plan = STAGE_PLAN[state.currentStage - 1];
   const revisions = revisionExecutions(dir);
@@ -258,12 +250,12 @@ function next(dir) {
     inputArtifact: plan.inputArtifact,
     paused: state.paused,
     pendingDecision: state.pendingDecision,
+    ...(context ? { sessionContext: context } : {}),
     ...(revision && plan.stage === 4 ? { revisionArtifact: `${ARTIFACTS.revision}/${revision.file}` } : {}),
     ...(blockers.length ? { blocked: true, blockers } : {}),
     memoryContext: searchMemory({
       keywords: plan.keywords.join(','),
       stage: plan.agent,
-      workflowDir: dir,
       limit: 10,
     }),
   };
@@ -281,23 +273,52 @@ function updateState(dir, change, now = new Date().toISOString()) {
 }
 
 function pause(dir, reason, now = new Date().toISOString()) {
-  return updateState(dir, (state) => ({ ...state, paused: true, pausedAt: now, pauseReason: reason }), now);
+  safeData(reason);
+  return updateState(dir, (state) => {
+    appendSession(dir, { kind: 'pause', data: { stage: state.currentStage, reason } }, now);
+    return { ...state, paused: true, pausedAt: now, pauseReason: reason };
+  }, now);
 }
 
 function resume(dir, now = new Date().toISOString()) {
-  return updateState(dir, (state) => ({ ...state, paused: false, pausedAt: null, pauseReason: null }), now);
+  return updateState(dir, (state) => {
+    appendSession(dir, { kind: 'resume', data: { stage: state.currentStage } }, now);
+    return { ...state, paused: false, pausedAt: null, pauseReason: null };
+  }, now);
 }
 
 // Copies the stage artifact's pendingDecision into the state when the artifact is CURRENT.
 function mirror(dir, artifactRelative, now = new Date().toISOString()) {
   const doc = readJson(path.join(dir, artifactRelative));
   const open = doc.Status === 'CURRENT' && Array.isArray(doc.pendingDecision) ? doc.pendingDecision : [];
-  return updateState(dir, (state) => ({ ...state, pendingDecision: open, gate: open[0] ?? null }), now);
+  safeData(open);
+  if (open.some((entry) => !entry
+    || !(typeof entry.name === 'string' && entry.name.trim())
+      && !(typeof entry.gate === 'string' && entry.gate.trim()))) {
+    throw new Error('Each stage decision requires a name or gate');
+  }
+  return updateState(dir, (state) => {
+    const pending = open.map((entry, index) => ({
+      ...entry,
+      name: entry.name ?? `${entry.gate}-${index + 1}`,
+      stage: entry.stage ?? state.currentStage,
+    }));
+    if (new Set(pending.map((entry) => entry.name)).size !== pending.length) {
+      throw new Error('Each stage decision requires a unique name');
+    }
+    recordArtifact(dir, artifactRelative, now);
+    if (JSON.stringify(state.pendingDecision) !== JSON.stringify(pending) && pending.length) {
+      appendSession(dir, { kind: 'gate-opened', sourceArtifact: artifactRelative, data: { questions: pending } }, now);
+    }
+    return { ...state, pendingDecision: pending, gate: pending[0] ?? null };
+  }, now);
 }
 
 function openGate(dir, gate, now = new Date().toISOString()) {
+  safeData(gate);
   return updateState(dir, (state) => {
     const pending = [...state.pendingDecision.filter((entry) => entry.name !== gate.name), gate];
+    appendSession(dir, { kind: 'gate-opened', data: { questions: [gate] } }, now);
     return { ...state, pendingDecision: pending, gate: pending[0] };
   }, now);
 }
@@ -305,11 +326,16 @@ function openGate(dir, gate, now = new Date().toISOString()) {
 const GATE_HISTORY_STAGE = { 1: 'Story Analyst', 2: 'Test Designer', 3: 'Test Automator', 4: 'Test Execution', 5: 'Code Review', 6: 'QA Signoff' };
 
 function answerGate(dir, name, answer, now = new Date().toISOString()) {
+  safeData(answer);
   return updateState(dir, (state) => {
     const answered = state.pendingDecision.find((entry) => entry.name === name);
     if (!answered) throw new Error(`no open gate named ${name}`);
     const pending = state.pendingDecision.filter((entry) => entry.name !== name);
     const stage = GATE_HISTORY_STAGE[answered.stage] ?? answered.stage;
+    appendSession(dir, {
+      kind: 'gate-answered', occurredAt: now,
+      data: { gate: answered, answer, stage },
+    }, now);
     const entry = { stage, status: GATE_ANSWERED, name, answer, timestamp: now };
     return { ...state, pendingDecision: pending, gate: pending[0] ?? null, history: [...state.history, entry] };
   }, now);
@@ -326,6 +352,7 @@ function main(argv) {
     'mirror <workflow-dir> <stage-artifact-relative-path>',
     'open-gate <workflow-dir> <gate-json-file>',
     'answer-gate <workflow-dir> <gate-name> <answer>',
+    'answer-gate-file <workflow-dir> <gate-name> <answer-json-file>',
   ];
   if (!dir || !usage.some((line) => line.split(' ')[0] === command)) {
     usage.forEach((line) => console.error(`Usage: node scripts/workflow-state.js ${line}`));
@@ -347,6 +374,11 @@ function main(argv) {
     mirror: () => mirror(dir, rest[0]),
     'open-gate': () => openGate(dir, readJson(rest[0])),
     'answer-gate': () => answerGate(dir, rest[0], rest[1]),
+    'answer-gate-file': () => {
+      const response = readJson(rest[1]);
+      if (typeof response.answer !== 'string') throw new Error('Gate answer file requires an answer string');
+      return answerGate(dir, rest[0], response.answer);
+    },
   };
   const state = commands[command]();
   console.log(JSON.stringify({

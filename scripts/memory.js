@@ -1,13 +1,11 @@
 #!/usr/bin/env node
-// Memory store for the QA agent workflow (no external dependencies).
+// Shared procedural memory for the QA agent workflow (no external dependencies).
 //
 // Procedural memory:  artifacts/memory/procedural-memory.json
-// Per-workflow log:   artifacts/{workflowId}/memory/events.jsonl
 //
 // Commands:
-//   search       --keywords a,b [--stage NAME] [--workflow ID] [--limit N]
+//   search       --keywords a,b [--stage NAME] [--limit N]
 //   add-fact     --file candidate.json          (orchestrator only, after user approval)
-//   add-episode  --workflow ID --file candidate.json
 
 'use strict';
 
@@ -18,7 +16,6 @@ const crypto = require('crypto');
 const ARTIFACTS_DIR = path.resolve(__dirname, '..', 'artifacts');
 const FACTS_PATH = path.join(ARTIFACTS_DIR, 'memory', 'procedural-memory.json');
 const SCOPES = ['repo', 'env', 'jira', 'github', 'playwright', 'workflow'];
-const EPISODE_TYPES = ['decision', 'finding', 'failure', 'assumption'];
 const MAX_TEXT_LENGTH = 300;
 const DEFAULT_LIMIT = 5;
 // Text matching these patterns must never be stored in memory.
@@ -94,7 +91,7 @@ function scoreEntry(entry, terms) {
   return terms.reduce((score, term) => (words.has(term) ? score + 1 : score), 0);
 }
 
-// Facts use agent-style names ("story-analyst") and episodes use display names ("Story Analyst").
+// Accept both agent-style names ("story-analyst") and display names ("Story Analyst").
 function normalizeStage(name) {
   return String(name).toLowerCase().replace(/[-_\s]+/g, ' ').trim();
 }
@@ -105,40 +102,20 @@ function stageMatches(stages, stage) {
   return stages.some((entry) => entry === 'all' || normalizeStage(entry) === wanted);
 }
 
-function episodesPath(workflowDir) {
-  return path.join(workflowDir, 'memory', 'events.jsonl');
-}
-
-function readEpisodes(workflowDir) {
-  const logPath = episodesPath(workflowDir);
-  if (!fs.existsSync(logPath)) return [];
-  return fs
-    .readFileSync(logPath, 'utf8')
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => parseJson(line));
-}
-
-function searchMemory({ keywords = '', stage, workflowDir, limit }) {
+function searchMemory({ keywords = '', stage, limit }) {
   const max = Number.parseInt(limit || DEFAULT_LIMIT, 10);
   const terms = keywords.split(',').flatMap(tokenize);
   const facts = loadFacts()
     .facts.filter((fact) => fact.status === 'active' && stageMatches(fact.stages, stage))
     .map((fact) => ({ type: 'fact', ...fact, score: scoreEntry(fact, terms) }));
-  const episodes = workflowDir
-    ? readEpisodes(workflowDir)
-        .filter((event) => stageMatches([event.stage], stage))
-        .map((event) => ({ ...event, type: 'episode', kind: event.type, score: scoreEntry(event, terms) }))
-    : [];
-  return [...facts, ...episodes]
+  return facts
     .filter((entry) => terms.length === 0 || entry.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, max);
 }
 
-function search({ workflow, ...options }) {
-  const workflowDir = workflow ? path.join(ARTIFACTS_DIR, workflow) : undefined;
-  process.stdout.write(`${JSON.stringify(searchMemory({ ...options, workflowDir }))}\n`);
+function search(options) {
+  process.stdout.write(`${JSON.stringify(searchMemory(options))}\n`);
 }
 
 function addFact({ file }) {
@@ -177,29 +154,6 @@ function addFact({ file }) {
   process.stdout.write(`${id}\n`);
 }
 
-function addEpisode({ workflow, file }) {
-  if (!workflow || !/^wf-[A-Za-z0-9-]+$/.test(workflow)) fail('--workflow must look like wf-<id>');
-  const candidate = readJsonFile(file);
-  validateText(candidate.summary, 'summary');
-  if (!EPISODE_TYPES.includes(candidate.type)) fail(`type must be one of: ${EPISODE_TYPES.join(', ')}`);
-  if (!candidate.stage) fail('stage is required');
-  const event = {
-    id: `evt-${crypto.randomUUID().slice(0, 8)}`,
-    timestamp: new Date().toISOString(),
-    workflowId: workflow,
-    stage: candidate.stage,
-    agent: candidate.agent || null,
-    type: candidate.type,
-    summary: candidate.summary,
-    sourceArtifact: candidate.sourceArtifact || null,
-    keywords: candidate.keywords || [],
-  };
-  const logPath = episodesPath(path.join(ARTIFACTS_DIR, workflow));
-  fs.mkdirSync(path.dirname(logPath), { recursive: true });
-  fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`, 'utf8');
-  process.stdout.write(`${event.id}\n`);
-}
-
 function main() {
   const { command, options } = parseArgs(process.argv.slice(2));
   switch (command) {
@@ -207,10 +161,8 @@ function main() {
       return search(options);
     case 'add-fact':
       return addFact(options);
-    case 'add-episode':
-      return addEpisode(options);
     default:
-      return fail('usage: memory.js <search|add-fact|add-episode> [options]');
+      return fail('usage: memory.js <search|add-fact> [options]');
   }
 }
 
@@ -223,7 +175,5 @@ module.exports = {
   tokenize,
   normalizeStage,
   searchMemory,
-  readEpisodes,
-  episodesPath,
   SECRET_PATTERNS,
 };

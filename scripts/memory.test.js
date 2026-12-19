@@ -2,21 +2,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 const { scoreEntry, searchMemory, SECRET_PATTERNS } = require('./memory');
 
-test('searchMemory matches episodes across stage name styles and returns only the workflow episodes', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memsearch-'));
-  fs.mkdirSync(path.join(dir, 'memory'));
-  fs.writeFileSync(path.join(dir, 'memory', 'events.jsonl'),
-    `${JSON.stringify({ stage: 'Story Analyst', type: 'decision', summary: 'Acceptance criteria were clear', keywords: [] })}\n`);
-  const episodes = searchMemory({ keywords: 'acceptance', stage: 'story-analyst', workflowDir: dir })
-    .filter((entry) => entry.type === 'episode');
-  assert.equal(episodes.length, 1);
-  assert.equal(episodes[0].summary, 'Acceptance criteria were clear');
-  fs.rmSync(dir, { recursive: true, force: true });
+test('searchMemory returns shared procedural facts only', () => {
+  const results = searchMemory({ keywords: 'playwright', stage: 'Test Execution Agent' });
+  assert.ok(results.every((entry) => entry.type === 'fact' && entry.status === 'active'));
 });
 
 test('secret patterns flag credentials and allow normal text', () => {
