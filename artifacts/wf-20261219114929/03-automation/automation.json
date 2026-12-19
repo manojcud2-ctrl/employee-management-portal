@@ -1,0 +1,27 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261219114929",
+  "Status": "COMPLETED",
+  "title": "Introduce a Add Employee button in the dashboard",
+  "branchName": "automation/EMP-4-20261219113448",
+  "pullRequestUrl": null,
+  "automationFramework": "PLAYWRIGHT",
+  "automationLanguage": "TYPESCRIPT",
+  "automatedTestCases": [
+    {
+      "testCaseId": "EMP-4-TS-001-TC-001",
+      "scenarioId": "EMP-4-TS-001",
+      "title": "Verify the Add Employee button is present and correctly named",
+      "automationStatus": "GENERATED",
+      "scriptPath": "tests/e2e/portal.spec.ts",
+      "automationNotes": [
+        "Opens the dashboard through the existing DashboardPage fixture.",
+        "Uses the stable header Add Employee button locator and verifies exact accessible name.",
+        "Includes workflow, story, scenario, and test-case traceability annotations."
+      ]
+    }
+  ],
+  "nonAutomatedTestCases": [],
+  "blockedTestCases": [],
+  "summary": "Generated Playwright automation for the one approved automation-eligible test case."
+}
