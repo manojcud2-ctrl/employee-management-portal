@@ -16,7 +16,7 @@ export class DashboardPage extends BasePage {
     this.loading = page.locator("#dashboardLoading");
     this.statsGrid = page.locator("#statsGrid");
     this.statCards = page.locator("#statsGrid .stat-card");
-    this.addEmployeeButton = page.locator("#headerAddButton");
+    this.addEmployeeButton = page.locator("main.main").getByRole("button", { name: /add employee/i });
   }
 
   /** Returns the stat card whose '.stat-label' text exactly equals the given label. */
