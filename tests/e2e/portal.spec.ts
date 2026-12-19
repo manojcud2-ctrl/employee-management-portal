@@ -68,3 +68,29 @@ test.describe("EMP-1 User should be able to employee summary in the dashboard", 
     });
   });
 });
+
+test.describe("EMP-4 Introduce a Add Employee button in the dashboard", () => {
+  test("EMP-4-TS-001-TC-001 Dashboard displays the Add Employee button", async ({
+    dashboardPage,
+  }) => {
+    test.info().annotations.push(
+      { type: "workflowId", description: "wf-20261219145437" },
+      { type: "storyId", description: "EMP-4" },
+      { type: "scenarioId", description: "EMP-4-TS-001" },
+      { type: "testCaseId", description: "EMP-4-TS-001-TC-001" },
+    );
+
+    await test.step("Open the dashboard page", async () => {
+      await dashboardPage.open();
+      await expect(dashboardPage.view).toBeVisible();
+    });
+
+    await test.step("Locate the Add Employee button on the dashboard", async () => {
+      await expect(dashboardPage.addEmployeeButton).toBeVisible();
+    });
+
+    await test.step("Verify the button label contains Add Employee", async () => {
+      await expect(dashboardPage.addEmployeeButton).toContainText("Add Employee");
+    });
+  });
+});

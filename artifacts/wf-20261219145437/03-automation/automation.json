@@ -1,0 +1,36 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261219145437",
+  "Status": "COMPLETED",
+  "title": "Introduce a Add Employee button in the dashboard",
+  "branchName": "automation/EMP-4-20261219150916",
+  "pullRequestUrl": null,
+  "automationFramework": "PLAYWRIGHT",
+  "automationLanguage": "TYPESCRIPT",
+  "automatedTestCases": [
+    {
+      "testCaseId": "EMP-4-TS-001-TC-001",
+      "scenarioId": "EMP-4-TS-001",
+      "title": "Dashboard displays the Add Employee button",
+      "automationStatus": "GENERATED",
+      "scriptPath": "tests/e2e/portal.spec.ts",
+      "automationNotes": [
+        "Opens the dashboard through the existing DashboardPage fixture.",
+        "Verifies the #headerAddButton control is visible.",
+        "Verifies the button label contains the approved Add Employee wording.",
+        "Uses report-friendly test.step blocks and workflow/story/scenario/test-case annotations."
+      ]
+    }
+  ],
+  "nonAutomatedTestCases": [],
+  "blockedTestCases": [],
+  "summary": "Automation completed for the one approved eligible Playwright case using the existing portal spec and dashboard page object. Static validation was attempted; explicit tsc checks could not pass because the project has no usable tsconfig and lacks Node type declarations. Pull request creation failed because gh is unavailable: \"gh : The term 'gh' is not recognized\". The pull-request-creation gate (PROVIDE_PR_URL or SKIP) is needed at code review. Branch: automation/EMP-4-20261219150916.",
+  "decision": [
+    {
+      "gate": "automation-plan-approval",
+      "question": "Approve the proposed Playwright automation plan for EMP-4-TS-001-TC-001?",
+      "answer": "APPROVE",
+      "answeredAt": "2026-12-19T15:08:33.133Z"
+    }
+  ]
+}
