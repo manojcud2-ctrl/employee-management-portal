@@ -42,6 +42,7 @@ In agent files, "return the `<gate>` gate" means steps 2 and 3 for that gate. "R
 - Update an existing artifact only if its `workflowId` and `storyId` match.
 - Never overwrite an artifact belonging to another workflow or story.
 - Write only to the designated artifact paths in the agent file.
+- All files under `artifacts/{workflowId}/` are local workflow state. Never stage, commit, push, or include them in a pull request, including automation artifacts, revision artifacts, execution reports, and session journals.
 - Validate the saved JSON.
 - Do not add or rename fields outside the agent's documented schema.
 - The output schema for each artifact lives in `.github/contracts/<stage>.json`. The agent file names the contract it follows. Treat the contract's `requiredKeys`, enum values, and `rules` as the schema.

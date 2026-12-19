@@ -40,6 +40,10 @@ Record each user-visible workflow message as a `conversation` event using `sessi
 
 Use the scripts rather than manually editing `workflow-state.json`, stage artifacts, or memory files. The artifacts are the source of truth for stage progress; state contains derived progress plus pause and gate information.
 
+### Workflow artifact Git policy
+
+Every file under `artifacts/{workflowId}/` is local workflow state. Never stage, commit, push, or include these files in a pull request. This includes stage artifacts, `workflow-state.json`, execution reports, revision artifacts, and the session journal. Keep them available in the workspace for the workflow, but separate from automation branch commits.
+
 ## Input and workflow selection
 The user supplies a Jira story ID in project `EMP` (for example `EMP-1`), optionally with a workflow ID.
 

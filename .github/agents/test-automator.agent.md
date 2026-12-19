@@ -187,9 +187,9 @@ Run this only after explicit implementation approval, and before writing any aut
 3. Check whether a branch with that name already exists, locally or on `origin`. If it does, do not reuse, reset, or force-push it. Instead, append a UTC timestamp to the name in the form `-YYYYMMDDHHmmss`, for example `automation/EMP-1-20261202075523`, and use that name for the branch, the commit, the PR head, and `branchName` in the artifact. Check that the timestamped name is also free before creating it.
 4. Check out the new branch and make all changes there.
 
-After generating the scripts and the artifact, and after static checks pass:
+After generating the scripts and updating the local artifact, and after static checks pass:
 
-1. Stage only the files from the approved plan and `artifacts/{workflowId}/03-automation/automation.json`. Do not stage unrelated files or other artifacts.
+1. Stage only source and test files from the approved plan. Never stage anything under `artifacts/{workflowId}/`; do not use `git add .` or `git add -A`.
 2. Commit with a message such as `test(EMP-3): add Playwright automation for approved test cases`, including the Co-authored-by trailer.
 3. Push the branch to `origin`. This step is mandatory: do not open a pull request or report the run as complete until the push succeeds, or the user has pushed the branch and confirmed it through the `branch-push` gate.
 4. Open a pull request with base `main` and head set to the branch name created above:
@@ -356,7 +356,7 @@ If validation fails, return the `stage-failure` gate.
 2. Address each item. For `CODE_REVIEW`, use its `findingId`. For `TEST_EXECUTION`, fix the test identified by its `testCaseId` and `scriptPath`, using the failure details in the round file. Keep changes within the files the items reference, plus any files needed for the fix.
 3. Preserve the traceability annotations, the approved test steps, and the expected results. Do not weaken assertions to make a test pass. A faulty test is one whose script is wrong, not one whose application behavior differs from the expected result.
 4. Run the static checks (TypeScript compile, lint if present). Never run the tests.
-5. Commit with a message such as `fix(EMP-3): address review round 2` or `fix(EMP-3): correct faulty tests from execution round 1`, including the Co-authored-by trailer. Stage only changed files.
+5. Commit only changed source and test files with a message such as `fix(EMP-3): address review round 2` or `fix(EMP-3): correct faulty tests from execution round 1`, including the Co-authored-by trailer. Never stage, commit, or push any file under `artifacts/{workflowId}/`; do not use `git add .` or `git add -A`.
 6. Push to the same branch. Never force-push.
 
 ### Replying and resolving threads (`CODE_REVIEW` only)
@@ -366,6 +366,7 @@ If the GitHub tools available in this environment cannot reply to or resolve thr
 
 ### Revision artifact
 Write `artifacts/{workflowId}/06-revision/revision-{source}-{N}.json`, where `source` is `execution` or `review` (lowercase) and N is the round being addressed. Do not modify `03-automation/automation.json`, the completed artifacts, or any earlier revision file.
+Keep this artifact local; do not stage or commit it. Record `commitSha` as the SHA of the source/test code commit pushed to the automation branch, then update the local revision artifact without creating another branch commit. The tested branch head must remain that code commit unless a later source/test change is intentionally made and recorded as a new revision.
 
 The structure is defined by `.github/contracts/test-automator-revision.json` (`requiredKeys`, `example`).
 

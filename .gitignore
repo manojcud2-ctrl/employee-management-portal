@@ -7,9 +7,10 @@ test-results/
 playwright-report/
 blob-report/
 
-# Per-workflow session memory (shared facts in artifacts/memory/ stay tracked)
+# Per-workflow artifacts are local workflow state and must never be committed.
+# Shared procedural facts in artifacts/memory/ stay tracked.
+artifacts/wf-*/
 artifacts/*/memory/
 
-# Eval run outputs and the workflow artifacts they produce
+# Eval run outputs
 evals/results/
-artifacts/wf-eval-*/
