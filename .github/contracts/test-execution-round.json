@@ -27,9 +27,9 @@
     "blockers": [],
     "results": [
       {
-        "qaseCaseId": 10,
+        "testCaseId": "EMP-1-TS-001-TC-001",
         "scenarioId": "EMP-1-TS-001",
-        "title": "EMP-10 Verify lists employees and shows empty state for an unknown search",
+        "title": "Verify lists employees and shows empty state for an unknown search",
         "outcome": "PASSED",
         "classification": null,
         "bugKey": null,
@@ -37,9 +37,9 @@
         "errorExcerpt": null
       },
       {
-        "qaseCaseId": 12,
+        "testCaseId": "EMP-1-TS-002-TC-001",
         "scenarioId": "EMP-1-TS-002",
-        "title": "EMP-12 Verify the employee count updates after delete",
+        "title": "Verify the employee count updates after delete",
         "outcome": "FAILED",
         "classification": "ACTUAL_FAILURE",
         "bugKey": "EMP-45",

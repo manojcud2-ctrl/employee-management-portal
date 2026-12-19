@@ -62,6 +62,59 @@ test('contract blocks a decision entry without answeredAt', () => {
   assert.ok(findings.some((finding) => finding.match === 'decision entry without answeredAt: Label conflict'));
 });
 
+test('completed test design requires detailed approved cases and an approval decision', () => {
+  const designSpec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.github', 'contracts', 'test-designer.json'), 'utf8'));
+  const artifact = {
+    storyId: 'EMP-1',
+    workflowId: 'wf-1',
+    Status: 'COMPLETED',
+    title: 'Create employee summary',
+    scenarios: [{
+      scenarioId: 'EMP-1-TS-001',
+      title: 'Verify summary',
+      description: 'Check the dashboard summary.',
+      coveredRequirements: ['Display total employee count.'],
+      testCases: [{
+        testCaseId: 'EMP-1-TS-001-TC-001',
+        title: 'Verify total count',
+        testType: 'POSITIVE',
+        preconditions: ['Dashboard is available.'],
+        steps: [{ stepNumber: 1, action: 'Open the dashboard.', expectedResult: 'The dashboard is displayed.' }],
+        coveredRequirements: ['Display total employee count.'],
+        automationEligible: true,
+      }],
+    }],
+    coverageGaps: [],
+    summary: 'Approved case is saved.',
+    pendingDecision: [],
+    decision: [{
+      gate: 'test-design-approval',
+      question: 'Approve the test design?',
+      answer: 'Approved',
+      answeredAt: '2026-12-13T11:00:00Z',
+    }],
+  };
+  assert.deepEqual(checkContract(artifact, designSpec), []);
+});
+
+test('test-design contract rejects cases without detailed expected results', () => {
+  const designSpec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.github', 'contracts', 'test-designer.json'), 'utf8'));
+  const artifact = {
+    ...designSpec.example,
+    scenarios: [{
+      ...designSpec.example.scenarios[0],
+      testCases: [{
+        ...designSpec.example.scenarios[0].testCases[0],
+        testCaseId: 'EMP-1-TS-001-TC-1',
+        steps: [],
+      }],
+    }],
+  };
+  const findings = checkContract(artifact, designSpec);
+  assert.ok(findings.some((finding) => finding.match.endsWith('.steps must be a non-empty array')));
+  assert.ok(findings.some((finding) => finding.match.endsWith('.testCaseId must use the scenario ID and a three-digit TC sequence')));
+});
+
 test('jira shape accepts the exact save format', () => {
   const doc = { jiraStory: { title: story.title, description: story.description, acceptanceCriteria: 'Done when saved.' } };
   assert.deepEqual(checkJiraStory(doc), []);

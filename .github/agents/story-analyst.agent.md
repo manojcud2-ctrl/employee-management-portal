@@ -99,10 +99,10 @@ Missing project documentation alone does not mean `FAILED`.
 If gaps or assumptions remain:
 
 1. Save the artifact with `Status` = `CURRENT`.
-2. Present the unresolved items to the user.
-3. Ask focused clarification questions one at a time with `ask_user`. Record each question in `pendingDecision` while it is open, then move it to `decision` with the answer before asking the next. When a stage question is open, "return the gate" in this file means: set `Status` = `CURRENT`, add the question to `pendingDecision`, and ask with `ask_user`.
+2. List the unresolved items in `pendingDecision` as gates.
+3. Raise all focused clarification questions together in one round. Record every question that does not depend on another answer in `pendingDecision` (one entry per question, each with its own gate `story-clarifications`), and return them to the orchestrator in one response. Hold back a question only if it depends on an answer you do not have yet, and raise it in the next round. When the orchestrator re-invokes you with the answers, move each one to `decision` and continue. When a stage question is open, "return the gate" in this file means: set `Status` = `CURRENT`, add the questions to `pendingDecision`, and return to the orchestrator.
 4. Update the artifact using the user's responses.
-5. Present every gap and assumption for approval (gate `gap-approval`, one question per item). Record each approval in `decision`.
+5. Present every gap and assumption for approval in one round (gate `gap-approval`, one `pendingDecision` entry per item, returned together). Record each approval in `decision`.
 6. Request explicit approval of the analysis (gate `story-analysis-approval`) once `pendingDecision` is `[]`.
 
 Never infer approval.

@@ -8,9 +8,9 @@ tools: [read, edit, search, execute, 'jira-mcp/*']
 # Test Execution Agent
 
 ## Purpose
-Run the automated tests produced by the Test Automator and report the results to the user.
+Run the automated tests produced by the Test Automator and record the results in the execution round artifact for the orchestrator.
 
-This agent executes tests and classifies failures. It does not write or fix tests, and it does not change Qase test cases or approved expected results.
+This agent executes tests and classifies failures. It does not write or fix tests, and it does not change approved test cases or expected results.
 
 ## Input
 The QA Orchestrator provides:
@@ -52,7 +52,7 @@ npx.cmd playwright test <scriptPath> [<scriptPath> ...] --reporter=list,json
 After the run, restore the original branch.
 
 ## Result Mapping
-Map each Playwright test result to its Qase case. Use the `qaseCaseId` annotation in the JSON report, or match the test title to `title` in `automatedTestCases`. Every automated case must have exactly one result. A case with no result is recorded as `NOT_RUN` and treated as a blocker.
+Map each Playwright test result to its approved test case using the `testCaseId` annotation in the JSON report, or the matching entry in `automatedTestCases`. Every automated case must have exactly one result. A case with no result is recorded as `NOT_RUN` and treated as a blocker.
 
 ## Failure Classification
 For each failed test, read the error message, the stack trace, and the failing step. Playwright writes `error-context.md` (an accessibility snapshot of the page at failure) under `test-results/`. Use it as evidence.
@@ -79,17 +79,17 @@ Never weaken an assertion or change an expected result to make a classification 
 ## Actual Failure: Bug Logging (Jira)
 For each `ACTUAL_FAILURE`, log a bug in Jira project `EMP` through the `jira-mcp` tools.
 
-1. Search for an open bug that already covers the same Qase case, for example with JQL `project = EMP AND issuetype = Bug AND statusCategory != Done AND summary ~ "Qase {qaseCaseId}"`. If one exists, reuse its key and add a comment with this run's evidence. Do not create a duplicate.
+1. Search for an open bug that already covers the same approved test case, for example with JQL `project = EMP AND issuetype = Bug AND statusCategory != Done AND summary ~ "{testCaseId}"`. If one exists, reuse its key and add a comment with this run's evidence. Do not create a duplicate.
 2. Otherwise, create a Bug with:
-   - Summary: `[{storyId}][Qase {qaseCaseId}] {test title}`.
-   - Description: story ID, workflow ID, branch name, PR URL, Qase case ID, scenario ID, the approved steps and expected result, the actual result, the error excerpt, the snapshot path, and the Playwright JSON path.
+   - Summary: `[{storyId}][{testCaseId}] {test title}`.
+   - Description: story ID, workflow ID, branch name, PR URL, test case ID, scenario ID, the approved steps and expected result, the actual result, the error excerpt, the snapshot path, and the Playwright JSON path.
    - A link to the story, if the Jira tools support issue links. If not, put the story key in the description.
 3. Record the bug key and URL in the execution round file.
 
 Do not log bugs for faulty tests. Do not log bugs for environment blockers.
 
 ## Faulty Test Handoff
-For each `FAULTY_TEST`, record its `qaseCaseId`, `scriptPath`, test title, reason, and error excerpt in the round file. The orchestrator sends them to the Test Automator in revision mode. This agent does not edit the tests.
+For each `FAULTY_TEST`, record its `testCaseId`, `scriptPath`, test title, reason, and error excerpt in the round file. The orchestrator sends them to the Test Automator in revision mode. This agent does not edit the tests.
 
 ## Execution Round File
 Write one file per run:
@@ -121,7 +121,7 @@ Status rules:
 3. If every case passed, `Status` is `COMPLETED`.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT`, add the question to `pendingDecision`, ask the user with `ask_user` (one question per call), then move the answer to `decision`.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "return the X gate" means: set `CURRENT`, add the question to `pendingDecision`, and return to the orchestrator, which asks the user (questions returned in the same round are asked together). When the orchestrator re-invokes you with the answers, move each one to `decision`.
 
 Gates for this agent: `environment-blocker` (app not reachable, browser cannot start), `uncertain-classification` (evidence does not decide between faulty test and application failure), `setup-approval` (installing packages or browsers).
 
@@ -129,12 +129,12 @@ Gates for this agent: `environment-blocker` (app not reachable, browser cannot s
 Do not:
 
 - Write, edit, or fix test scripts, page objects, or fixtures.
-- Modify the Qase test cases, their metadata, or their expected results.
+- Modify approved test cases or their expected results.
 - Modify any artifact except the execution round files and the Playwright JSON report.
 - Modify `03-automation/automation.json`.
 - Commit, push, merge, or force-push.
 - Install packages or browsers without the user's approval.
-- Create duplicate Jira bugs for the same Qase case.
+- Create duplicate Jira bugs for the same test case.
 - Log bugs for faulty tests or environment blockers.
 - Report a test as passed when it was not run, or as failed when it was classified as faulty.
 - Run tests in other stories' scopes unless the user asks for a full run.

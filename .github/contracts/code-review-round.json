@@ -45,6 +45,6 @@
         "recommendation": "Replace the sleep with an expect() assertion that auto-waits for the expected value."
       }
     ],
-    "summary": "Automation covers qaseCaseIds 5, 6, 7, 8, and 11. One MAJOR finding requires changes before approval."
+    "summary": "Automation covers the approved test cases. One MAJOR finding requires changes before approval."
   }
 }

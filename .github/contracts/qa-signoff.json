@@ -1,7 +1,7 @@
 {
   "stage": "qa-signoff",
   "artifactPath": "artifacts/{workflowId}/07-signoff/signoff.json",
-  "requiredKeys": ["storyId", "workflowId", "Status", "approvedBy", "approvedAt", "executionRound", "reviewRound", "pullRequestUrl", "qaseCases", "jiraCommentId", "storyStatusBefore", "storyStatusAfter", "summary"],
+  "requiredKeys": ["storyId", "workflowId", "Status", "approvedBy", "approvedAt", "executionRound", "reviewRound", "pullRequestUrl", "testCases", "jiraCommentId", "storyStatusBefore", "storyStatusAfter", "summary"],
   "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
   "rules": {
     "noExtraKeys": true,
@@ -19,7 +19,7 @@
     "executionRound": 2,
     "reviewRound": 2,
     "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/2",
-    "qaseCases": [{ "qaseCaseId": 10, "result": "PASSED" }],
+    "testCases": [{ "testCaseId": "EMP-3-TS-001-TC-001", "title": "Verify employee search", "result": "PASSED" }],
     "jiraCommentId": "10045",
     "storyStatusBefore": "In Progress",
     "storyStatusAfter": "Done",

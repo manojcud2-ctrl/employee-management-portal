@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures";
 
 test.describe("EMP-2 Implement employee dashboard", () => {
-  test("EMP-9 Verify employee dashboard page title", async ({ dashboardPage, page }) => {
+  test("Verify employee dashboard page title", async ({ dashboardPage, page }) => {
     await test.step("Open the portal root", async () => {
       await dashboardPage.open();
     });
@@ -20,7 +20,7 @@ test.describe("EMP-2 Implement employee dashboard", () => {
 });
 
 test.describe("EMP-3 Implement employee search", () => {
-  test("EMP-10 Verify lists employees and shows empty state for an unknown search", async ({
+  test("Verify lists employees and shows empty state for an unknown search", async ({
     employeesPage,
     unknownEmployeeQuery,
   }) => {
@@ -45,11 +45,10 @@ test.describe("EMP-3 Implement employee search", () => {
 });
 
 test.describe("EMP-1 User should be able to employee summary in the dashboard", () => {
-  test("EMP-12 Verify dashboard shows the three summary count labels", async ({ dashboardPage }) => {
+  test("Verify dashboard shows the three summary count labels", async ({ dashboardPage }) => {
     test.info().annotations.push(
       { type: "workflowId", description: "wf-20261202125447" },
       { type: "storyId", description: "EMP-1" },
-      { type: "qaseCaseId", description: "12" }
     );
 
     await test.step("Open the dashboard", async () => {

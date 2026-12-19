@@ -17,7 +17,7 @@ const crypto = require('crypto');
 
 const ARTIFACTS_DIR = path.resolve(__dirname, '..', 'artifacts');
 const FACTS_PATH = path.join(ARTIFACTS_DIR, 'memory', 'procedural-memory.json');
-const SCOPES = ['repo', 'env', 'qase', 'jira', 'github', 'playwright', 'workflow'];
+const SCOPES = ['repo', 'env', 'jira', 'github', 'playwright', 'workflow'];
 const EPISODE_TYPES = ['decision', 'finding', 'failure', 'assumption'];
 const MAX_TEXT_LENGTH = 300;
 const DEFAULT_LIMIT = 5;

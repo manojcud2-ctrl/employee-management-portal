@@ -41,7 +41,7 @@ node scripts/guardrails.js input <text-file>
 node scripts/guardrails.js output <artifact.json> [input.json with jiraStory]
 ```
 
-- `input` screens raw Jira, Qase, or repository text for prompt injection, secrets, and PII.
+- `input` screens raw Jira or repository text for prompt injection, secrets, and PII.
 - `output` screens a stage artifact for secrets, PII, echoed injection, and requirements that do not trace to `jiraStory` (a word-overlap check).
 
 Exit codes: `0` pass, `1` blocked (the findings are printed as JSON), `2` usage error.

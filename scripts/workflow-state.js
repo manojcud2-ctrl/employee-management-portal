@@ -44,7 +44,7 @@ const REVISION_ROUND = /^revision-review-(\d+)\.json$/;
 // Agent names match the orchestrator's stage table. keywords feed the memory search.
 const STAGE_PLAN = [
   { stage: 1, agent: 'Story Analyst', keywords: ['story', 'acceptance', 'criteria', 'jira'], inputArtifact: null },
-  { stage: 2, agent: 'Test Designer', keywords: ['test', 'design', 'scenario', 'qase'], inputArtifact: ARTIFACTS.story },
+  { stage: 2, agent: 'Test Designer', keywords: ['test', 'design', 'scenario', 'cases'], inputArtifact: ARTIFACTS.story },
   { stage: 3, agent: 'Test Automator', keywords: ['playwright', 'automation', 'page', 'fixture'], inputArtifact: ARTIFACTS.design },
   { stage: 4, agent: 'Test Execution Agent', keywords: ['execution', 'playwright', 'run', 'failure'], inputArtifact: ARTIFACTS.automation },
   { stage: 5, agent: 'Code Reviewer', keywords: ['review', 'pull', 'request', 'finding'], inputArtifact: ARTIFACTS.execution },
@@ -273,12 +273,15 @@ function openGate(dir, gate, now = new Date().toISOString()) {
   }, now);
 }
 
+const GATE_HISTORY_STAGE = { 1: 'Story Analyst', 2: 'Test Designer', 3: 'Test Automator', 4: 'Test Execution', 5: 'Code Review', 6: 'QA Signoff' };
+
 function answerGate(dir, name, answer, now = new Date().toISOString()) {
   return updateState(dir, (state) => {
     const answered = state.pendingDecision.find((entry) => entry.name === name);
     if (!answered) throw new Error(`no open gate named ${name}`);
     const pending = state.pendingDecision.filter((entry) => entry.name !== name);
-    const entry = { stage: answered.stage, status: GATE_ANSWERED, name, answer, timestamp: now };
+    const stage = GATE_HISTORY_STAGE[answered.stage] ?? answered.stage;
+    const entry = { stage, status: GATE_ANSWERED, name, answer, timestamp: now };
     return { ...state, pendingDecision: pending, gate: pending[0] ?? null, history: [...state.history, entry] };
   }, now);
 }

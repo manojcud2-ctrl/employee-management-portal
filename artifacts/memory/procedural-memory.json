@@ -24,76 +24,6 @@
       "createdAt": "2026-12-04T08:24:58.739Z"
     },
     {
-      "id": "fact-6b33e60f",
-      "fact": "To create a Qase test case, call qase-mcp-qase_case_create with code (project code, e.g. EMP) and title. Omit suite_id to place it at the project root; the suite must already exist for any other location.",
-      "scope": "qase",
-      "stages": [
-        "Test Designer"
-      ],
-      "keywords": [
-        "qase",
-        "test case",
-        "create",
-        "EMP",
-        "qase_case_create"
-      ],
-      "source": {
-        "workflowId": "wf-20261206063234",
-        "artifact": "Session check: qase_case_create with code EMP and title ABC returned id 13"
-      },
-      "status": "active",
-      "supersedes": null,
-      "approvedBy": "user",
-      "createdAt": "2026-12-06T07:16:01.035Z"
-    },
-    {
-      "id": "fact-95923fe3",
-      "fact": "Qase project EMP has suite ID 3 named 'Functional UI'. Suite 'Functional ui' (different case) does not exist.",
-      "scope": "qase",
-      "stages": [
-        "Test Designer"
-      ],
-      "keywords": [
-        "qase",
-        "EMP",
-        "suite",
-        "Functional UI",
-        "suite_id"
-      ],
-      "source": {
-        "workflowId": "wf-20261206063234",
-        "artifact": "Qase qase_list suite check in project EMP during test design"
-      },
-      "status": "active",
-      "supersedes": null,
-      "approvedBy": "user",
-      "createdAt": "2026-12-06T07:21:13.466Z"
-    },
-    {
-      "id": "fact-d7334210",
-      "fact": "Qase stores automation in one field with values Manual, To be automated, and Automated. Approved metadata that pairs automationStatus Manual with toBeAutomated true cannot be mapped exactly and needs a decision before creation.",
-      "scope": "qase",
-      "stages": [
-        "Test Designer",
-        "Test Automator"
-      ],
-      "keywords": [
-        "qase",
-        "automation",
-        "toBeAutomated",
-        "Manual",
-        "To be automated"
-      ],
-      "source": {
-        "workflowId": "wf-20261206063234",
-        "artifact": "Qase automation field mapping during EMP-4 test design"
-      },
-      "status": "active",
-      "supersedes": null,
-      "approvedBy": "user",
-      "createdAt": "2026-12-06T07:21:13.605Z"
-    },
-    {
       "id": "fact-81f9edeb",
       "fact": "The Jira cloud ID for the manoj-ai-workbench site is a99e5054-db83-412b-ac08-0f38614e5b44.",
       "scope": "jira",
@@ -112,52 +42,6 @@
       "supersedes": null,
       "approvedBy": "user",
       "createdAt": "2026-12-11T10:52:12.916Z"
-    },
-    {
-      "id": "fact-0080d0ff",
-      "fact": "Qase test case steps are passed to qase-mcp-qase_case_create as a JSON array of {action, expected_result} objects, with metadata labels such as severity, priority, behavior, type, layer, and automation (0 = Manual).",
-      "scope": "qase",
-      "stages": [
-        "Test Designer"
-      ],
-      "keywords": [
-        "qase",
-        "case",
-        "steps",
-        "metadata",
-        "automation"
-      ],
-      "source": {
-        "workflowId": "wf-20261211132332",
-        "artifact": "02-test-design/test-design.json"
-      },
-      "status": "active",
-      "supersedes": null,
-      "approvedBy": "user",
-      "createdAt": "2026-12-11T13:36:33.504Z"
-    },
-    {
-      "id": "fact-6b99bdcb",
-      "fact": "qase-mcp-qase_project_context returns the full suite tree and case count for a project, which is enough to verify a suite exists and to check for duplicate case titles on a small project.",
-      "scope": "qase",
-      "stages": [
-        "Test Designer"
-      ],
-      "keywords": [
-        "qase",
-        "suite",
-        "project",
-        "duplicate",
-        "verify"
-      ],
-      "source": {
-        "workflowId": "wf-20261211132332",
-        "artifact": "02-test-design/test-design.json"
-      },
-      "status": "active",
-      "supersedes": null,
-      "approvedBy": "user",
-      "createdAt": "2026-12-11T13:37:33.762Z"
     },
     {
       "id": "fact-3a248c07",

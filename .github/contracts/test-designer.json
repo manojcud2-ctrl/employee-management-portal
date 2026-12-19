@@ -3,40 +3,63 @@
   "artifactPath": "artifacts/{workflowId}/02-test-design/test-design.json",
   "requiredKeys": ["storyId", "workflowId", "Status", "title", "scenarios", "coverageGaps", "summary"],
   "allowedStatus": ["CURRENT", "COMPLETED", "FAILED"],
-  "allowedCreationStatus": ["PENDING", "REVIEW_PENDING", "CREATED", "FAILED", "CLARIFICATION_REQUIRED", "DROPPED"],
   "allowedTestType": ["POSITIVE", "NEGATIVE", "BOUNDARY"],
   "rules": {
     "noExtraKeys": true,
-    "neverFabricateQaseIds": true,
+    "detailedTestCases": true,
     "gapFields": ["coverageGaps"],
     "gapApprovalGate": "gap-approval",
-    "gapApprovalAnswer": "Approved"
+    "gapApprovalAnswer": "Approved",
+    "requiredApprovalGates": ["test-design-approval"]
   },
   "optionalKeys": ["pendingDecision", "decision"],
-  "forbiddenKeys": ["requirementIds", "preconditions", "steps", "expectedResults"],
-  "gates": ["test-design-approval", "qase-metadata-clarification", "gap-approval"],
+  "forbiddenKeys": ["requirementIds"],
+  "gates": ["test-design-approval", "gap-approval"],
   "example": {
     "storyId": "EMP-1",
     "workflowId": "wf-12345",
-    "Status": "CURRENT",
+    "Status": "COMPLETED",
     "title": "User should be able to view employee summary in the dashboard",
     "scenarios": [
       {
         "scenarioId": "EMP-1-TS-001",
         "title": "Verify employee summary counts",
         "description": "Verify the dashboard displays employee counts correctly.",
+        "coveredRequirements": ["The dashboard displays the total number of employees."],
         "testCases": [
           {
-            "qaseCaseId": null,
-            "reviewId": null,
+            "testCaseId": "EMP-1-TS-001-TC-001",
             "title": "Verify total employee count",
             "testType": "POSITIVE",
-            "creationStatus": "PENDING"
+            "preconditions": ["The dashboard page is available."],
+            "steps": [
+              {
+                "stepNumber": 1,
+                "action": "Open the dashboard page.",
+                "expectedResult": "The dashboard page is displayed."
+              },
+              {
+                "stepNumber": 2,
+                "action": "Locate the total employee count.",
+                "expectedResult": "The total employee count is displayed."
+              }
+            ],
+            "coveredRequirements": ["The dashboard displays the total number of employees."],
+            "automationEligible": true
           }
         ]
       }
     ],
     "coverageGaps": [],
-    "summary": "Test scenarios designed; detailed test case and Qase metadata approval is pending."
+    "summary": "Approved detailed test cases are stored in this artifact.",
+    "pendingDecision": [],
+    "decision": [
+      {
+        "gate": "test-design-approval",
+        "question": "Approve the complete detailed test design as shown, or request changes?",
+        "answer": "Approve",
+        "answeredAt": "2026-12-02T10:00:00Z"
+      }
+    ]
   }
 }

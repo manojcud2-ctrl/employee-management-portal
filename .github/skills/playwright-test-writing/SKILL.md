@@ -1,7 +1,7 @@
 ---
 name: playwright-test-writing
 description: >-
-  Write and run Playwright end-to-end tests for the employee management portal using TypeScript. Use when asked to add, update, or refactor Playwright tests, page objects, or fixtures, or to trace a test to a Jira story or test case (EMP-x).
+  Write and run Playwright end-to-end tests for the employee management portal using TypeScript. Use when asked to add, update, or refactor Playwright tests, page objects, or fixtures, or to trace a test to a Jira story or approved test case.
 ---
 
 # Writing Playwright tests (employee-management-portal)
@@ -14,7 +14,7 @@ description: >-
 
 ## Conventions
 - **Page objects** expose locators as readonly fields and actions as async methods (e.g. `search(text)`). Locators use stable element IDs or `data-*` attributes from `frontend/index.html`. Don't put `expect` calls in page objects.
-- **Traceability**: `test.describe` is the Jira story (`"EMP-2 Implement employee dashboard"`). Each `test` title starts with its test case ID (`"EMP-9 Verify employee dashboard page title"`). Also push these annotations inside each automated test, so reports can trace back to the workflow: `test.info().annotations.push({ type: 'workflowId', description: 'wf-12345' }, { type: 'storyId', description: 'EMP-3' }, { type: 'scenarioId', description: 'EMP-3-TS-001' }, { type: 'qaseCaseId', description: '10' })`.
+- **Traceability**: `test.describe` is the Jira story (`"EMP-2 Implement employee dashboard"`). Each `test` title starts with its approved `testCaseId` (`"EMP-2-TS-001-TC-001 Verify employee dashboard page title"`). Also push these annotations inside each automated test, so reports can trace back to the workflow: `test.info().annotations.push({ type: 'workflowId', description: 'wf-12345' }, { type: 'storyId', description: 'EMP-3' }, { type: 'scenarioId', description: 'EMP-3-TS-001' }, { type: 'testCaseId', description: 'EMP-3-TS-001-TC-001' })`.
 - **Reporting**: wrap logical phases in `await test.step("...", async () => { ... })` so the HTML report shows them. Put dynamic values in step names.
 - **Assertions**: use web-first `expect(locator)` matchers (`toBeVisible`, `toHaveText`, `toHaveCount`), which auto-wait. Don't use `waitForTimeout` or manual sleeps. Never weaken an approved assertion to make a test pass.
 - **Independence**: keep tests independent where practical.

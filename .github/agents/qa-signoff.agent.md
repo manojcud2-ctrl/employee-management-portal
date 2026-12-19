@@ -1,6 +1,6 @@
 ---
 name: QA Signoff Agent
-description: Final QA sign-off for one Jira story. Checks the test execution and code review results, asks the user for manual approval, then comments on the story with the full details and closes it.
+description: Final QA sign-off for one Jira story. Checks the test execution and code review results, returns a gate for manual approval, then comments on the story with the full details and closes it.
 model: gpt-4.1
 tools: [read, edit, search, 'jira-mcp/*']
 ---
@@ -17,7 +17,7 @@ The QA Orchestrator provides:
 
 - `workflowId` and `storyId`.
 - `artifacts/{workflowId}/01-story-analysis/story-analysis.json` (read-only).
-- `artifacts/{workflowId}/02-test-design/test-design.json` (read-only). Source of the Qase case IDs and titles.
+- `artifacts/{workflowId}/02-test-design/test-design.json` (read-only). Source of the approved test case IDs, titles, and expected results.
 - `artifacts/{workflowId}/03-automation/automation.json` (read-only). Source of `branchName` and `pullRequestUrl`.
 - `artifacts/{workflowId}/04-test-execution/execution-round-{N}.json` (read-only). The latest round is the one to check.
 - `artifacts/{workflowId}/05-code-review/code-review.json` and the latest `review-round-{N}.json` (read-only).
@@ -34,10 +34,10 @@ Run every check yourself with the tools before presenting the sign-off summary. 
 6. `07-signoff/signoff.json` does not already exist with `Status` = `COMPLETED`. If it does, report that the story was already signed off and stop.
 
 ## Manual Approval
-Present a short sign-off summary to the user and ask on the `signoff-approval` gate for explicit approval. The summary includes:
+Put a short sign-off summary in the `signoff-approval` gate question and return it to the orchestrator, which asks the user for explicit approval. The summary includes:
 
 - Story key and title.
-- Each Qase case with its test result.
+- Each approved test case with its test result.
 - Execution rounds run and the final result.
 - Code review rounds run, and the PR approval.
 - Pull request URL and branch.
@@ -63,8 +63,8 @@ QA sign-off for EMP-3 (workflow wf-12345)
 Result: PASSED - signed off by the user on {date}
 
 Test cases
-- Qase 10: <title> - PASSED
-- Qase 12: <title> - PASSED
+- EMP-3-TS-001-TC-001: <title> - PASSED
+- EMP-3-TS-001-TC-002: <title> - PASSED
 
 Test execution
 - Rounds run: 2 (faulty tests fixed in round 1)
@@ -97,7 +97,7 @@ Field rules:
 - `jiraCommentId`: The ID returned by Jira. `null` if the comment was not added.
 
 ## Human Gates
-Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "ask on the X gate" means: set `CURRENT`, add the question to `pendingDecision`, ask the user with `ask_user` (one question per call), then move the answer to `decision`.
+Follow the Human Gates protocol in the `agent-workflow-contract` skill. In this file, "return the X gate" means: set `CURRENT`, add the question to `pendingDecision`, and return to the orchestrator, which asks the user (questions returned in the same round are asked together). When the orchestrator re-invokes you with the answers, move each one to `decision`.
 
 Gates for this agent: `signoff-approval` (approve and close, do not close, or request changes), `transition-failure` (no Done transition, or transition failed after the comment).
 
@@ -108,7 +108,7 @@ Do not:
 - Merge the pull request, push commits, or post PR reviews.
 - Edit `01` through `06` artifacts or `workflow-state.json`.
 - Close the story without explicit user approval, or when a pre-check fails.
-- Create Jira issues or Qase cases.
+- Create Jira issues or external test-management records.
 
 ## Memory
 Follow the Memory Contract in the `agent-workflow-contract` skill.

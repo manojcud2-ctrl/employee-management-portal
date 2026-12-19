@@ -123,15 +123,97 @@ function checkContract(artifact, spec) {
     if (!entry || typeof entry.answeredAt !== 'string' || !entry.answeredAt) add(`decision entry without answeredAt: ${entry && entry.question}`);
   }
   if (artifact.Status === 'COMPLETED' && list('pendingDecision').length) add('COMPLETED with open pendingDecision entries');
-  if (artifact.Status === 'COMPLETED' && spec.rules && spec.rules.gapFields) {
+  if (artifact.Status === 'COMPLETED' && spec.rules) {
     const decisions = list('decision');
     const answered = (gate, question, answer) => decisions.some((entry) => entry && entry.gate === gate && entry.question === question && entry.answer === answer);
     for (const gate of spec.rules.requiredApprovalGates || []) {
-      const approved = decisions.some((entry) => entry && entry.gate === gate && entry.answer === spec.rules.analysisApprovalAnswer);
+      const approved = decisions.some((entry) => entry
+        && entry.gate === gate
+        && (spec.rules.analysisApprovalAnswer === undefined
+          ? typeof entry.answer === 'string' && entry.answer.trim() !== ''
+          : entry.answer === spec.rules.analysisApprovalAnswer));
       if (!approved) add(`COMPLETED without ${gate} approval`);
     }
-    for (const item of spec.rules.gapFields.flatMap((key) => list(key))) {
-      if (!answered(spec.rules.gapApprovalGate, gapKey(item), spec.rules.gapApprovalAnswer)) add(`COMPLETED with unapproved gap or assumption: ${gapKey(item)}`);
+    for (const key of spec.rules.gapFields || []) {
+      for (const item of list(key)) {
+        if (!answered(spec.rules.gapApprovalGate, gapKey(item), spec.rules.gapApprovalAnswer)) {
+          add(`COMPLETED with unapproved gap or assumption: ${gapKey(item)}`);
+        }
+      }
+    }
+  }
+  if (spec.rules && spec.rules.detailedTestCases && artifact.Status !== 'FAILED') {
+    const scenarios = list('scenarios');
+    if (!Array.isArray(artifact.scenarios)) {
+      add('scenarios must be an array');
+    } else {
+      const testCaseIds = new Set();
+      let testCaseCount = 0;
+      for (const [scenarioIndex, scenario] of scenarios.entries()) {
+        const label = `scenarios[${scenarioIndex}]`;
+        if (!scenario || typeof scenario !== 'object' || Array.isArray(scenario)) {
+          add(`${label} must be an object`);
+          continue;
+        }
+        for (const key of ['scenarioId', 'title', 'description']) {
+          if (typeof scenario[key] !== 'string' || scenario[key].trim() === '') add(`${label}.${key} must be a non-empty string`);
+        }
+        if (!Array.isArray(scenario.coveredRequirements) || scenario.coveredRequirements.some((item) => typeof item !== 'string')) {
+          add(`${label}.coveredRequirements must be an array of strings`);
+        }
+        if (!Array.isArray(scenario.testCases)) {
+          add(`${label}.testCases must be an array`);
+          continue;
+        }
+        for (const [caseIndex, testCase] of scenario.testCases.entries()) {
+          testCaseCount += 1;
+          const caseLabel = `${label}.testCases[${caseIndex}]`;
+          if (!testCase || typeof testCase !== 'object' || Array.isArray(testCase)) {
+            add(`${caseLabel} must be an object`);
+            continue;
+          }
+          for (const key of ['testCaseId', 'title']) {
+            if (typeof testCase[key] !== 'string' || testCase[key].trim() === '') add(`${caseLabel}.${key} must be a non-empty string`);
+          }
+          if (typeof testCase.testCaseId === 'string') {
+            if (testCaseIds.has(testCase.testCaseId)) add(`duplicate testCaseId: ${testCase.testCaseId}`);
+            testCaseIds.add(testCase.testCaseId);
+            if (typeof scenario.scenarioId === 'string') {
+              const expectedPrefix = `${scenario.scenarioId}-TC-`;
+              if (!testCase.testCaseId.startsWith(expectedPrefix)
+                || !/^\d{3}$/.test(testCase.testCaseId.slice(expectedPrefix.length))) {
+                add(`${caseLabel}.testCaseId must use the scenario ID and a three-digit TC sequence`);
+              }
+            }
+          }
+          if (!spec.allowedTestType || !spec.allowedTestType.includes(testCase.testType)) {
+            add(`${caseLabel}.testType is invalid: ${testCase.testType}`);
+          }
+          if (!Array.isArray(testCase.preconditions) || testCase.preconditions.some((item) => typeof item !== 'string')) {
+            add(`${caseLabel}.preconditions must be an array of strings`);
+          }
+          if (!Array.isArray(testCase.coveredRequirements) || testCase.coveredRequirements.some((item) => typeof item !== 'string')) {
+            add(`${caseLabel}.coveredRequirements must be an array of strings`);
+          }
+          if (typeof testCase.automationEligible !== 'boolean') add(`${caseLabel}.automationEligible must be a boolean`);
+          if (!Array.isArray(testCase.steps) || testCase.steps.length === 0) {
+            add(`${caseLabel}.steps must be a non-empty array`);
+          } else {
+            testCase.steps.forEach((step, stepIndex) => {
+              const stepLabel = `${caseLabel}.steps[${stepIndex}]`;
+              if (!step || typeof step !== 'object' || Array.isArray(step)) {
+                add(`${stepLabel} must be an object`);
+                return;
+              }
+              if (step.stepNumber !== stepIndex + 1) add(`${stepLabel}.stepNumber must be ${stepIndex + 1}`);
+              for (const key of ['action', 'expectedResult']) {
+                if (typeof step[key] !== 'string' || step[key].trim() === '') add(`${stepLabel}.${key} must be a non-empty string`);
+              }
+            });
+          }
+        }
+      }
+      if (artifact.Status === 'COMPLETED' && testCaseCount === 0) add('COMPLETED without any detailed test cases');
     }
   }
   if (spec.rules && spec.rules.failedRequiresEmptyRequirements && artifact.Status === 'FAILED' && list('requirements').length) {

@@ -27,7 +27,7 @@ test('secret patterns flag credentials and allow normal text', () => {
 });
 
 test('scoreEntry counts matching terms from fact text and keywords', () => {
-  const entry = { fact: 'Qase suite is Functional UI', keywords: ['Qase', 'suite'] };
-  assert.equal(scoreEntry(entry, ['qase', 'suite']), 2);
-  assert.equal(scoreEntry(entry, ['playwright']), 0);
+  const entry = { fact: 'Playwright uses stable test IDs', keywords: ['Playwright', 'test'] };
+  assert.equal(scoreEntry(entry, ['playwright', 'test']), 2);
+  assert.equal(scoreEntry(entry, ['suite']), 0);
 });

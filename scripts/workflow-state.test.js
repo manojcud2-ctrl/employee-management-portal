@@ -83,6 +83,15 @@ test('check reports drift from the artifacts and sync keeps orchestrator-owned g
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('gate answers record the stage by the same name the artifact history uses', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  const dir = workflowWithStage5Rounds(root);
+  openGate(dir, { name: 'final-approval', stage: 5, question: 'Approve?', options: ['yes'] });
+  const answered = answerGate(dir, 'final-approval', 'yes');
+  assert.equal(answered.history.at(-1).stage, 'Code Review');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test('pause, resume, mirror and gate answers change only their own fields and survive sync and check', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
   const dir = workflowWithStage5Rounds(root);

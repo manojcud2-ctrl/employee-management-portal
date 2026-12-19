@@ -20,9 +20,9 @@
     "automationLanguage": "TYPESCRIPT",
     "automatedTestCases": [
       {
-        "qaseCaseId": 10,
+        "testCaseId": "EMP-3-TS-001-TC-001",
         "scenarioId": "EMP-3-TS-001",
-        "title": "EMP-10 Verify lists employees and shows empty state for an unknown search",
+        "title": "Verify lists employees and shows empty state for an unknown search",
         "automationStatus": "GENERATED",
         "scriptPath": "tests/e2e/portal.spec.ts",
         "automationNotes": []
@@ -30,7 +30,7 @@
     ],
     "nonAutomatedTestCases": [
       {
-        "qaseCaseId": 11,
+        "testCaseId": "EMP-3-TS-001-TC-002",
         "scenarioId": "EMP-3-TS-001",
         "title": "Verify visual presentation",
         "automationStatus": "NOT_AUTOMATED",
