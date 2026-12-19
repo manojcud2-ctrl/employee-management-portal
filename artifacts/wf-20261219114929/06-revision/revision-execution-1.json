@@ -1,0 +1,28 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261219114929",
+  "source": "TEST_EXECUTION",
+  "sourceRound": 1,
+  "sourceFile": "artifacts/wf-20261219114929/04-test-execution/execution-round-1.json",
+  "Status": "COMPLETED",
+  "branchName": "automation/EMP-4-20261219113448",
+  "commitSha": "3541578ffdaf52ed98242326c40aa444a7e0e2b6",
+  "addressedFindings": [
+    {
+      "findingId": "EMP-4-TS-001-TC-001",
+      "action": "FIXED",
+      "commitSha": "3541578ffdaf52ed98242326c40aa444a7e0e2b6",
+      "note": "Replaced the exact accessible-name role locator with the stable #headerAddButton element and preserved the exact accessible-name assertion for Add Employee."
+    }
+  ],
+  "notAddressedFindings": [],
+  "threadsResolved": [],
+  "staticChecks": [
+    {
+      "command": "npx.cmd playwright test --list tests/e2e/portal.spec.ts",
+      "result": "PASSED"
+    }
+  ],
+  "summary": "Fixed the EMP-4 faulty test by using #headerAddButton in DashboardPage while preserving the exact accessible-name assertion for Add Employee.",
+  "pendingDecision": []
+}
