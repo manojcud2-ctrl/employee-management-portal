@@ -89,7 +89,7 @@ test.describe("EMP-4 Introduce a Add Employee button in the dashboard", () => {
     });
 
     await test.step("Verify the button name is exactly Add Employee", async () => {
-      await expect(dashboardPage.addEmployeeButton).toHaveAccessibleName("Add Employee");
+      await expect(dashboardPage.addEmployeeButton).toHaveAccessibleName("Add Employee", { exact: true });
     });
   });
 });
