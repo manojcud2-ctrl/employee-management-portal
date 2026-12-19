@@ -1,7 +1,7 @@
 ---
 name: Test Automator
 description: Convert approved test cases into maintainable TypeScript + Playwright automation scripts, obtain approval before code changes, and maintain the automation artifact.
-model: gpt-4.1
+model: mai-code-2
 tools: [read, edit, search, execute, 'github/*']
 ---
 

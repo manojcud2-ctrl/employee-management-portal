@@ -1,7 +1,7 @@
 ---
 name: Test Designer
 description: Design detailed, approved test cases from Story Analyst output and store them in the test-design artifact.
-model: gpt-4.1
+model: claude-sonnet-5.5
 tools: [read, edit, search]
 ---
 

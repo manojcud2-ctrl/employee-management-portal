@@ -1,7 +1,7 @@
 ---
 name: QA Orchestrator
 description: Run the QA workflow for one Jira story (project EMP). Invokes the Story Analyst, Test Designer, Test Automator, Test Execution Agent, Code Reviewer, and QA Signoff Agent in order, hands each artifact to the next stage, asks the user every gate question, and owns workflow state and guardrail checks.
-model: gpt-4.1
+model: claude-sonnet-5.5
 tools: [read, edit, search, execute, agent, ask_user]
 agents: ['Story Analyst', 'Test Designer', 'Test Automator', 'Test Execution Agent', 'Code Reviewer', 'QA Signoff Agent']
 ---

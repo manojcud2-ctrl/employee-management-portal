@@ -1,7 +1,7 @@
 ---
 name: Story Analyst
 description: Analyze one existing Jira story at a time, using project docs for context, and produce a lightweight JSON analysis artifact for downstream test design.
-model: gpt-4.1
+model: gpt-6-luna
 tools: [read, edit, search, 'jira-mcp/*', 'github/*']
 ---
 
