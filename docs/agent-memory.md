@@ -34,3 +34,20 @@ node --test scripts/memory.test.js
 2. Sub-agents never write memory. They return `memoryCandidates` in their completion response.
 3. After each stage, the orchestrator writes episodes for that workflow. `workflow-state.js check` reports `memory-episode-missing` for any completed stage without an episode.
 4. Fact candidates are collected in `artifacts/{workflowId}/memory/pending-facts.json`. The orchestrator asks the user at the `memory-approval` gate and writes only the approved facts with `add-fact`.
+
+## Post-revision execution enforcement
+
+After a completed code-review revision with `FIXED` actions, `workflow-state.js next`
+routes back to Test Execution until the latest execution passes all automated cases
+on the revision commit. It returns the revision artifact to use for that run.
+`COMPLETED` alone is insufficient: failed, skipped, missing, duplicate, or blocked
+results do not unlock review. Execution artifacts record the full `testedCommitSha`;
+an abbreviated revision commit must match its prefix.
+
+The next review round must reference that passing execution using
+`executionRoundFile` (a basename such as `execution-round-2.json`).
+`guardrails.js loop` and `workflow-state.js check` reject missing or stale evidence.
+`next` reports `blocked: true` for unresolved execution feedback, the three-round
+execution limit, or review-loop violations. Resolve the reported blockers before
+invoking another agent. A stale sign-off artifact cannot make `next` report completion
+while these prerequisites remain unmet.

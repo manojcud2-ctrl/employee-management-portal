@@ -17,7 +17,9 @@ The QA Orchestrator provides:
 
 - `workflowId` and `storyId`.
 - `artifacts/{workflowId}/03-automation/automation.json` (read-only). Source of `branchName`, `pullRequestUrl`, and the `automatedTestCases` with `scriptPath` values.
-- Optionally, `artifacts/{workflowId}/06-revision/revision-execution-{N-1}.json` when this is a re-run after a revision.
+- Optionally, the revision artifact that triggered this run:
+  - `artifacts/{workflowId}/06-revision/revision-execution-{N-1}.json` after a test-execution fix.
+  - `artifacts/{workflowId}/06-revision/revision-review-{N}.json` after a code-review fix.
 
 Validate before running:
 
@@ -31,7 +33,7 @@ If validation fails, ask on the `stage-failure` gate.
 The default scope is the story only (the `scriptPath` files listed in the automation artifact). The full suite (`tests/e2e`) runs only if the user asks for it.
 
 ## Environment Preparation
-1. Check out the branch from the automation artifact: fetch `origin`, then check out `branchName`. Record the original branch so it can be restored at the end. Do not commit, reset, or force-push.
+1. Fetch `origin` and check out the automation artifact's `branchName` at its latest remote head. After a code-review revision, verify that this head includes the revision artifact's `commitSha`; never run against an older local copy or rely on an execution result created before the revision. Record the original branch so it can be restored at the end. Do not commit, reset, or force-push.
 2. Confirm that the scripts exist on the branch.
 3. Do not install packages or browsers without the `setup-approval` gate. If Playwright browsers are missing, ask on that gate first.
 4. The Playwright config starts the application through its `webServer` setting. If the health check fails, record the blocker and ask on the `environment-blocker` gate. Do not classify this as a test or application failure.
@@ -103,6 +105,7 @@ The structure is defined by `.github/contracts/test-execution-round.json` (`requ
 Field rules:
 - `scope`: `STORY` or `FULL`.
 - `specFiles`: The files that were run.
+- `testedCommitSha`: The full HEAD commit SHA checked out for this run. Record it for every execution round so the orchestrator can verify that a post-revision run tested the revision commit.
 - `Status`:
   - `COMPLETED`: Every in-scope case passed. The orchestrator moves on.
   - `CURRENT`: Faulty tests are waiting for the Test Automator, or the user has a pending question or blocker. The orchestrator does not move on.

@@ -17,7 +17,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { checkReviewLoop } = require('./guardrails');
+const { checkReviewLoop, checkPostRevisionExecution, executionPassed, revisionExecutions } = require('./guardrails');
 const { searchMemory, readEpisodes, normalizeStage } = require('./memory');
 
 const STATE_FILE = 'workflow-state.json';
@@ -77,7 +77,10 @@ function isStageComplete(dir, stage) {
     case 3: return statusOf(path.join(dir, ARTIFACTS.automation)) === 'COMPLETED';
     case 4: {
       const latest = executionRounds[executionRounds.length - 1];
-      return Boolean(latest) && statusOf(latest.file) === 'COMPLETED';
+      const automationFile = path.join(dir, ARTIFACTS.automation);
+      return Boolean(latest) && executionPassed(readJson(latest.file),
+        fs.existsSync(automationFile) ? readJson(automationFile) : undefined)
+        && checkPostRevisionExecution(dir).length === 0;
     }
     case 5: return statusOf(path.join(dir, ARTIFACTS.codeReview)) === 'COMPLETED'
       && checkReviewLoop(dir).length === 0;
@@ -203,6 +206,16 @@ function check(dir) {
     findings.push({ type: 'state-drift', match: 'history does not match the stage artifacts; run sync' });
   }
   const episodes = readEpisodes(dir);
+  findings.push(...checkReviewLoop(dir));
+  const executionRounds = listRounds(dir, ARTIFACTS.execution, EXECUTION_ROUND);
+  if (executionRounds.length) {
+    const execution = readJson(executionRounds[executionRounds.length - 1].file);
+    const automationFile = path.join(dir, ARTIFACTS.automation);
+    if (execution.Status === 'COMPLETED' && !executionPassed(execution,
+      fs.existsSync(automationFile) ? readJson(automationFile) : undefined)) {
+      findings.push({ type: 'execution-results', match: 'COMPLETED execution does not contain passing results for every automated case' });
+    }
+  }
   for (const plan of STAGE_PLAN) {
     if (!isStageComplete(dir, plan.stage)) continue;
     const recorded = episodes.some((event) => normalizeStage(event.stage) === normalizeStage(plan.agent));
@@ -221,8 +234,22 @@ function next(dir) {
   const file = path.join(dir, STATE_FILE);
   const existing = fs.existsSync(file) ? readJson(file) : null;
   const state = deriveState(dir, existing);
-  if (isStageComplete(dir, STAGE_COUNT)) return { done: true, workflowId: state.workflowId };
+  if (Array.from({ length: STAGE_COUNT }, (_, index) => index + 1).every((stage) => isStageComplete(dir, stage))) {
+    return { done: true, workflowId: state.workflowId };
+  }
   const plan = STAGE_PLAN[state.currentStage - 1];
+  const revisions = revisionExecutions(dir);
+  const revision = revisions[revisions.length - 1];
+  const executionRounds = listRounds(dir, ARTIFACTS.execution, EXECUTION_ROUND);
+  const latest = executionRounds.length ? readJson(executionRounds[executionRounds.length - 1].file) : null;
+  const blockers = [];
+  if (plan.stage === 4 && state.executionRound >= 3) {
+    blockers.push({ type: 'limit-reached', match: 'Three execution rounds reached; user decision required before another run' });
+  }
+  if (plan.stage === 4 && latest && latest.Status !== 'COMPLETED') {
+    blockers.push({ type: 'execution-feedback', match: `Latest execution is ${latest.Status}; resolve its failure, faulty tests, or blockers before rerunning` });
+  }
+  if (plan.stage >= 5) blockers.push(...checkReviewLoop(dir));
   return {
     done: false,
     workflowId: state.workflowId,
@@ -231,6 +258,8 @@ function next(dir) {
     inputArtifact: plan.inputArtifact,
     paused: state.paused,
     pendingDecision: state.pendingDecision,
+    ...(revision && plan.stage === 4 ? { revisionArtifact: `${ARTIFACTS.revision}/${revision.file}` } : {}),
+    ...(blockers.length ? { blocked: true, blockers } : {}),
     memoryContext: searchMemory({
       keywords: plan.keywords.join(','),
       stage: plan.agent,

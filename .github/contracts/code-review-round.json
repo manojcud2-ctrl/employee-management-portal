@@ -8,7 +8,7 @@
     "noExtraKeys": true,
     "oneFilePerRound": true
   },
-  "optionalKeys": ["pendingDecision", "decision"],
+  "optionalKeys": ["executionRoundFile", "pendingDecision", "decision"],
   "gates": ["review-approval", "posting-failure"],
   "example": {
     "storyId": "EMP-1",

@@ -24,13 +24,27 @@ function recordStages1To4(dir) {
     .map((stage) => ({ stage, type: 'decision', summary: `${stage} finished`, keywords: [] })));
 }
 
+function passedExecution(overrides = {}) {
+  return {
+    Status: 'COMPLETED',
+    branchName: 'automation/EMP-4',
+    totals: { total: 1, passed: 1, failed: 0, skipped: 0, notRun: 0 },
+    results: [{ testCaseId: 'EMP-4-TC-001', outcome: 'PASSED' }],
+    faultyTests: [], blockers: [],
+    ...overrides,
+  };
+}
+
 function workflowWithStage5Rounds(root) {
   const dir = path.join(root, 'wf-test');
   writeArtifact(dir, '01-story-analysis/story-analysis.json', { storyId: 'EMP-4', Status: 'COMPLETED' });
   writeArtifact(dir, '02-test-design/test-design.json', { Status: 'COMPLETED' });
-  writeArtifact(dir, '03-automation/automation.json', { Status: 'COMPLETED' });
-  writeArtifact(dir, '04-test-execution/execution-round-1.json', { Status: 'COMPLETED' });
-  writeArtifact(dir, '04-test-execution/execution-round-2.json', { Status: 'COMPLETED' });
+  writeArtifact(dir, '03-automation/automation.json', {
+    Status: 'COMPLETED', branchName: 'automation/EMP-4',
+    automatedTestCases: [{ testCaseId: 'EMP-4-TC-001' }],
+  });
+  writeArtifact(dir, '04-test-execution/execution-round-1.json', passedExecution());
+  writeArtifact(dir, '04-test-execution/execution-round-2.json', passedExecution());
   writeArtifact(dir, '05-code-review/review-round-1.json', { verdict: 'CHANGES_REQUESTED' });
   writeArtifact(dir, '06-revision/revision-review-1.json', { Status: 'COMPLETED' });
   writeArtifact(dir, '05-code-review/review-round-2.json', { verdict: 'APPROVED' });
@@ -97,7 +111,10 @@ test('pause, resume, mirror and gate answers change only their own fields and su
   const dir = workflowWithStage5Rounds(root);
   const gate = { name: 'final-approval', stage: 5, question: 'Approve?', options: ['yes', 'no'], artifact: '05-code-review/code-review.json' };
   const questionOnArtifact = { name: 'scope', stage: 3, question: 'Which scope?', options: ['a', 'b'] };
-  writeArtifact(dir, '03-automation/automation.json', { Status: 'CURRENT', pendingDecision: [questionOnArtifact] });
+  writeArtifact(dir, '03-automation/automation.json', {
+    Status: 'CURRENT', branchName: 'automation/EMP-4',
+    automatedTestCases: [{ testCaseId: 'EMP-4-TC-001' }], pendingDecision: [questionOnArtifact],
+  });
 
   assert.equal(mirror(dir, '03-automation/automation.json').gate.name, 'scope');
   assert.equal(pause(dir, 'user stop').paused, true);
@@ -157,4 +174,62 @@ test('check flags a completed stage that has no episode recorded', () => {
   assert.ok(findings.includes('stage 2 (Test Designer) is complete but has no episode in memory/events.jsonl'));
   assert.ok(!findings.some((message) => message.includes('stage 1 ')));
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('routes review fixes back to execution and cannot report done from stale signoff', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = workflowWithStage5Rounds(root);
+  writeArtifact(dir, '06-revision/revision-review-1.json', {
+    Status: 'COMPLETED', commitSha: 'abcdef1',
+    addressedFindings: [{ action: 'FIXED' }],
+  });
+  writeArtifact(dir, '05-code-review/code-review.json', { Status: 'COMPLETED' });
+  writeArtifact(dir, '07-signoff/signoff.json', { Status: 'COMPLETED' });
+  assert.equal(sync(dir).currentStage, 4);
+  const plan = next(dir);
+  assert.equal(plan.done, false);
+  assert.equal(plan.agent, 'Test Execution Agent');
+  assert.equal(plan.revisionArtifact, '06-revision/revision-review-1.json');
+  assert.ok(check(dir).some((finding) => finding.type === 'post-revision-execution'));
+});
+
+test('only a passing execution of the revised commit unlocks re-review', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = workflowWithStage5Rounds(root);
+  const sha = 'abcdef1234567890abcdef1234567890abcdef12';
+  writeArtifact(dir, '06-revision/revision-review-1.json', {
+    Status: 'COMPLETED', commitSha: sha.slice(0, 7), addressedFindings: [{ action: 'FIXED' }],
+  });
+  writeArtifact(dir, '04-test-execution/execution-round-2.json', passedExecution({ testedCommitSha: sha }));
+  assert.equal(sync(dir).currentStage, 5);
+  assert.equal(next(dir).blocked, true);
+  writeArtifact(dir, '05-code-review/review-round-2.json', {
+    verdict: 'APPROVED', executionRoundFile: 'execution-round-2.json',
+  });
+  assert.equal(next(dir).blocked, undefined);
+  assert.deepEqual(check(dir), []);
+});
+
+test('failed execution and the three-round limit block another automatic run', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = workflowWithStage5Rounds(root);
+  writeArtifact(dir, '04-test-execution/execution-round-3.json', passedExecution({ Status: 'FAILED' }));
+  const plan = next(dir);
+  assert.equal(plan.stage, 4);
+  assert.equal(plan.blocked, true);
+  assert.deepEqual(plan.blockers.map((finding) => finding.type), ['limit-reached', 'execution-feedback']);
+});
+
+test('COMPLETED execution with skipped cases does not unlock review', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wfstate-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = workflowWithStage5Rounds(root);
+  writeArtifact(dir, '04-test-execution/execution-round-2.json', passedExecution({
+    totals: { total: 1, passed: 0, failed: 0, skipped: 1, notRun: 0 },
+    results: [{ testCaseId: 'EMP-4-TC-001', outcome: 'SKIPPED' }],
+  }));
+  assert.equal(next(dir).stage, 4);
 });

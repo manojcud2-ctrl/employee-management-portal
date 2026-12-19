@@ -56,6 +56,7 @@ Validate before reviewing:
 3. `automatedTestCases` must be an array. Every entry must have a `testCaseId`, `scenarioId`, `title`, and `scriptPath`.
 4. `pullRequestUrl` must point to `manojcud2-ctrl/employee-management-portal` and its head branch must equal `branchName`.
 5. The latest `04-test-execution/execution-round-{N}.json` must have `Status` = `COMPLETED`. If it does not, stop and ask on the `stage-failure` gate.
+6. Before re-reviewing code-review fixes, run `node scripts/guardrails.js loop artifacts/{workflowId}`. Do not review or post approval if it reports missing or unsuccessful post-revision execution. In the new review round, record `executionRoundFile` as the basename of the passing execution artifact (for example `execution-round-2.json`). Before writing the new round, a missing reference in an already-written round must be corrected by its owning agent, not ignored.
 
 If the artifact is incomplete, contradictory, or not `COMPLETED`, ask on the `stage-failure` gate, then continue from the answer recorded in `decision`. Never review a pull request that the artifact does not describe.
 

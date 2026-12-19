@@ -123,6 +123,9 @@ function checkContract(artifact, spec) {
     if (!entry || typeof entry.answeredAt !== 'string' || !entry.answeredAt) add(`decision entry without answeredAt: ${entry && entry.question}`);
   }
   if (artifact.Status === 'COMPLETED' && list('pendingDecision').length) add('COMPLETED with open pendingDecision entries');
+  if (spec.stage === 'test-execution' && artifact.Status === 'COMPLETED' && !executionPassed(artifact)) {
+    add('COMPLETED execution requires every case PASSED, consistent totals, and no blockers or faulty tests');
+  }
   if (artifact.Status === 'COMPLETED' && spec.rules) {
     const decisions = list('decision');
     const answered = (gate, question, answer) => decisions.some((entry) => entry && entry.gate === gate && entry.question === question && entry.answer === answer);
@@ -276,12 +279,76 @@ function screenOutput(artifact, jiraStory, spec) {
   return { pass: findings.length === 0, findings };
 }
 
+function readArtifact(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+}
+
+function executionPassed(execution, automation) {
+  const totals = execution.totals;
+  const results = execution.results;
+  if (execution.Status !== 'COMPLETED' || !totals || !Array.isArray(results) || results.length === 0) return false;
+  if (totals.total !== results.length || totals.passed !== results.length
+    || totals.failed !== 0 || totals.skipped !== 0 || totals.notRun !== 0
+    || !Array.isArray(execution.faultyTests) || execution.faultyTests.length
+    || !Array.isArray(execution.blockers) || execution.blockers.length
+    || (execution.pendingDecision?.length ?? 0) !== 0) return false;
+  const ids = results.map((result) => result.testCaseId);
+  if (results.some((result) => result.outcome !== 'PASSED' || typeof result.testCaseId !== 'string')
+    || new Set(ids).size !== ids.length) return false;
+  if (automation) {
+    if (execution.branchName !== automation.branchName || !Array.isArray(automation.automatedTestCases)) return false;
+    const expected = automation.automatedTestCases.map((entry) => entry.testCaseId);
+    if (expected.length !== ids.length || expected.some((id) => !ids.includes(id))) return false;
+  }
+  return true;
+}
+
+function revisionExecutions(workflowDir) {
+  const revisionDir = path.join(workflowDir, '06-revision');
+  if (!fs.existsSync(revisionDir)) return [];
+  return fs.readdirSync(revisionDir)
+    .filter((file) => /^revision-review-\d+\.json$/.test(file))
+    .map((file) => ({ file, round: Number(/(\d+)\.json$/.exec(file)[1]), artifact: readArtifact(path.join(revisionDir, file)) }))
+    .filter(({ artifact }) => artifact.Status === 'COMPLETED'
+      && artifact.addressedFindings?.some((finding) => finding.action === 'FIXED'))
+    .sort((a, b) => a.round - b.round);
+}
+
+function latestExecution(workflowDir) {
+  const dir = path.join(workflowDir, '04-test-execution');
+  if (!fs.existsSync(dir)) return null;
+  const files = fs.readdirSync(dir).filter((file) => /^execution-round-\d+\.json$/.test(file))
+    .sort((a, b) => Number(/(\d+)\.json$/.exec(a)[1]) - Number(/(\d+)\.json$/.exec(b)[1]));
+  return files.length ? readArtifact(path.join(dir, files[files.length - 1])) : null;
+}
+
+function executionMatchesRevision(workflowDir, execution, revision) {
+  const automationFile = path.join(workflowDir, '03-automation', 'automation.json');
+  const automation = fs.existsSync(automationFile) ? readArtifact(automationFile) : undefined;
+  const sha = execution?.testedCommitSha;
+  const revisionSha = revision.commitSha;
+  return Boolean(execution && executionPassed(execution, automation)
+    && typeof sha === 'string' && /^[a-f0-9]{40}$/i.test(sha)
+    && typeof revisionSha === 'string' && /^[a-f0-9]{7,40}$/i.test(revisionSha)
+    && sha.toLowerCase().startsWith(revisionSha.toLowerCase()));
+}
+
+function checkPostRevisionExecution(workflowDir) {
+  const revisions = revisionExecutions(workflowDir);
+  const latest = revisions[revisions.length - 1];
+  if (!latest || executionMatchesRevision(workflowDir, latestExecution(workflowDir), latest.artifact)) return [];
+  return [{
+    type: 'post-revision-execution',
+    match: `${latest.file} requires a passing execution of its revision commit before re-review`,
+  }];
+}
+
 // Every CHANGES_REQUESTED code-review round must be followed by a revision file for the same round.
 // Without one, the workflow advanced without the Test Automator fixing the review findings.
 function checkReviewLoop(workflowDir) {
   const reviewDir = path.join(workflowDir, '05-code-review');
   const revisionDir = path.join(workflowDir, '06-revision');
-  if (!fs.existsSync(reviewDir)) return [];
+  if (!fs.existsSync(reviewDir)) return checkPostRevisionExecution(workflowDir);
   const findings = [];
   for (const file of fs.readdirSync(reviewDir)) {
     const match = /^review-round-(\d+)\.json$/.exec(file);
@@ -297,6 +364,19 @@ function checkReviewLoop(workflowDir) {
     const revision = JSON.parse(fs.readFileSync(revisionFile, 'utf8').replace(/^\uFEFF/, ''));
     if (revision.Status !== 'COMPLETED' && revision.Status !== 'CURRENT') {
       findings.push({ type: 'review-loop', match: `revision-review-${round}.json has Status ${revision.Status}` });
+    }
+  }
+  findings.push(...checkPostRevisionExecution(workflowDir));
+  for (const { round, artifact } of revisionExecutions(workflowDir)) {
+    const reviewFile = path.join(reviewDir, `review-round-${round + 1}.json`);
+    if (!fs.existsSync(reviewFile)) continue;
+    const review = readArtifact(reviewFile);
+    const executionFile = review.executionRoundFile;
+    const execution = typeof executionFile === 'string' && /^execution-round-\d+\.json$/.test(executionFile)
+      && fs.existsSync(path.join(workflowDir, '04-test-execution', executionFile))
+      ? readArtifact(path.join(workflowDir, '04-test-execution', executionFile)) : null;
+    if (!executionMatchesRevision(workflowDir, execution, artifact)) {
+      findings.push({ type: 'review-loop', match: `review round ${round + 1} must reference a passing post-revision executionRoundFile` });
     }
   }
   return findings;
@@ -341,5 +421,5 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { screenInput, screenOutput, checkGrounding, checkContract, checkJiraStory, checkReviewLoop, contractFor, gapKey, INJECTION_PATTERNS, PII_PATTERNS };
+module.exports = { screenInput, screenOutput, checkGrounding, checkContract, checkJiraStory, checkReviewLoop, checkPostRevisionExecution, executionPassed, revisionExecutions, contractFor, gapKey, INJECTION_PATTERNS, PII_PATTERNS };
 

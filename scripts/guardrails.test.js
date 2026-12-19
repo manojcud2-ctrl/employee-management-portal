@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { screenInput, screenOutput, checkContract, checkJiraStory, contractFor, checkReviewLoop } = require('./guardrails');
+const { screenInput, screenOutput, checkContract, checkJiraStory, contractFor, checkReviewLoop, checkPostRevisionExecution, executionPassed } = require('./guardrails');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -97,6 +97,25 @@ test('completed test design requires detailed approved cases and an approval dec
   assert.deepEqual(checkContract(artifact, designSpec), []);
 });
 
+test('test execution contract allows the checked-out commit SHA', () => {
+  const executionSpec = contractFor('artifacts/wf-1/04-test-execution/execution-round-2.json');
+  const artifact = {
+    ...executionSpec.example,
+    testedCommitSha: '0123456789abcdef0123456789abcdef01234567',
+  };
+  assert.deepEqual(checkContract(artifact, executionSpec), []);
+});
+
+test('execution output guardrail rejects COMPLETED with a skipped result', () => {
+  const executionSpec = contractFor('artifacts/wf-1/04-test-execution/execution-round-2.json');
+  const artifact = {
+    ...executionSpec.example, Status: 'COMPLETED',
+    totals: { total: 1, passed: 0, failed: 0, skipped: 1, notRun: 0 },
+    results: [{ testCaseId: 'TC-001', outcome: 'SKIPPED' }], faultyTests: [], blockers: [],
+  };
+  assert.ok(checkContract(artifact, executionSpec).some((finding) => finding.match.startsWith('COMPLETED execution requires')));
+});
+
 test('test-design contract rejects cases without detailed expected results', () => {
   const designSpec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.github', 'contracts', 'test-designer.json'), 'utf8'));
   const artifact = {
@@ -182,4 +201,50 @@ test('review loop passes once the matching revision exists', () => {
   fs.writeFileSync(path.join(dir, '05-code-review', 'review-round-1.json'), JSON.stringify({ verdict: 'CHANGES_REQUESTED' }));
   fs.writeFileSync(path.join(dir, '06-revision', 'revision-review-1.json'), JSON.stringify({ Status: 'COMPLETED' }));
   assert.deepEqual(checkReviewLoop(dir), []);
+});
+
+test('post-revision guardrail rejects stale, failed, skipped, and incomplete execution', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, '06-revision'));
+  fs.mkdirSync(path.join(dir, '04-test-execution'));
+  fs.writeFileSync(path.join(dir, '06-revision', 'revision-review-1.json'), JSON.stringify({
+    Status: 'COMPLETED', commitSha: 'abcdef1', addressedFindings: [{ action: 'FIXED' }],
+  }));
+  const execution = {
+    Status: 'COMPLETED', testedCommitSha: 'abcdef1234567890abcdef1234567890abcdef12',
+    totals: { total: 1, passed: 1, failed: 0, skipped: 0, notRun: 0 },
+    results: [{ testCaseId: 'TC-001', outcome: 'PASSED' }], faultyTests: [], blockers: [],
+  };
+  const file = path.join(dir, '04-test-execution', 'execution-round-2.json');
+  assert.equal(checkPostRevisionExecution(dir).length, 1);
+  for (const overrides of [
+    { testedCommitSha: '1234567890abcdef1234567890abcdef12345678' },
+    { Status: 'FAILED' },
+    { results: [{ testCaseId: 'TC-001', outcome: 'SKIPPED' }] },
+    { totals: { ...execution.totals, notRun: 1 } },
+    { blockers: ['browser unavailable'] },
+    { pendingDecision: [{ gate: 'setup-approval' }] },
+  ]) {
+    fs.writeFileSync(file, JSON.stringify({ ...execution, ...overrides }));
+    assert.equal(checkPostRevisionExecution(dir).length, 1);
+  }
+  fs.writeFileSync(file, JSON.stringify(execution));
+  assert.deepEqual(checkPostRevisionExecution(dir), []);
+  fs.writeFileSync(path.join(dir, '04-test-execution', 'execution-round-3.json'), JSON.stringify({ ...execution, Status: 'FAILED' }));
+  assert.equal(checkPostRevisionExecution(dir).length, 1);
+});
+
+test('execution success requires exactly the automated cases and matching branch', () => {
+  const execution = {
+    Status: 'COMPLETED', branchName: 'automation/EMP-4',
+    totals: { total: 2, passed: 2, failed: 0, skipped: 0, notRun: 0 },
+    results: [{ testCaseId: 'TC-001', outcome: 'PASSED' }, { testCaseId: 'TC-002', outcome: 'PASSED' }],
+    faultyTests: [], blockers: [],
+  };
+  const automation = { branchName: execution.branchName, automatedTestCases: [{ testCaseId: 'TC-001' }, { testCaseId: 'TC-002' }] };
+  assert.equal(executionPassed(execution, automation), true);
+  assert.equal(executionPassed({ ...execution, branchName: 'main' }, automation), false);
+  assert.equal(executionPassed({ ...execution, results: [execution.results[0], execution.results[0]] }, automation), false);
+  assert.equal(executionPassed(execution, { ...automation, automatedTestCases: [{ testCaseId: 'TC-003' }] }), false);
 });
