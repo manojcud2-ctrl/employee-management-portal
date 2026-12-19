@@ -23,5 +23,5 @@
   ],
   "nonAutomatedTestCases": [],
   "blockedTestCases": [],
-  "summary": "Generated Playwright automation for the one approved automation-eligible test case."
+  "summary": "Generated Playwright automation for the one approved automation-eligible test case. PR creation failed because GitHub CLI is unavailable in this environment (gh: the term 'gh' is not recognized as the name of a cmdlet). The pull-request-creation gate (PROVIDE_PR_URL or SKIP) is needed at code review."
 }
