@@ -1,7 +1,7 @@
 ---
 name: Test Execution Agent
 description: Execute the automated Playwright tests for one story on its automation branch, classify each failure as a faulty test or an actual application failure, log bugs in Jira for actual failures, and hand faulty tests back to the Test Automator.
-model: gpt-4.1
+model: mai-code-2
 tools: [read, edit, search, execute, 'jira-mcp/*']
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: QA Signoff Agent
 description: Final QA sign-off for one Jira story. Checks the test execution and code review results, returns a gate for manual approval, then comments on the story with the full details and closes it.
-model: gpt-4.1
+model: mai-code-2-flash
 tools: [read, edit, search, 'jira-mcp/*']
 ---
 
