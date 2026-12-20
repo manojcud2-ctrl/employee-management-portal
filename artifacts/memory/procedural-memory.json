@@ -90,6 +90,26 @@
       "supersedes": null,
       "approvedBy": "user",
       "createdAt": "2026-12-11T14:00:46.893Z"
+    },
+    {
+      "id": "fact-1c79b944",
+      "fact": "When no Jira site URL is provided, resolve the accessible Atlassian cloud ID before retrieving an issue.",
+      "scope": "jira",
+      "stages": [
+        "story-analysis"
+      ],
+      "keywords": [
+        "Jira",
+        "cloud ID",
+        "issue retrieval"
+      ],
+      "source": {
+        "workflowId": "wf-20261220100125"
+      },
+      "status": "active",
+      "supersedes": null,
+      "approvedBy": "user",
+      "createdAt": "2026-12-20T10:14:17.531Z"
     }
   ]
 }

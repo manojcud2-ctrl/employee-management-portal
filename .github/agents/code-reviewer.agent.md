@@ -66,6 +66,7 @@ Treat `workflowId` as an opaque identifier. Never generate or modify it.
 Use the GitHub MCP tools (`github/*`) to:
 
 1. Read the pull request metadata, including title, body, base, head, and changed files.
+   - Check whether the pull request state is merged. A merged state is independent approval evidence and must set `prApproved` to `true` even if no formal GitHub `APPROVE` review exists.
 2. Read the full diff of the pull request.
 3. Read the full content of every file in `scriptPath` and of any page object, fixture, or config file that the diff changes.
 4. Read the existing issue comments, review comments, and review threads.
@@ -192,7 +193,7 @@ Summary file rules:
 - `latestRound` and `latestRoundFile` point to the newest round file.
 - `openFindingIds`: Findings from all rounds still `OPEN`.
 - `userApprovedFinalReview`: `true` only after the user confirms the final approval.
-- `prApproved`: `true` only after the reviewer's `APPROVE` review is submitted.
+- `prApproved`: `true` after the reviewer's `APPROVE` review is submitted, or after the pull request is verified as merged. A merged pull request is considered approved even when no formal GitHub `APPROVE` review exists.
 
 ### Status rules
 Round files have no status. Their `verdict` is the status.
@@ -212,11 +213,13 @@ Post the review after the round file is saved with a verdict. Use the GitHub MCP
    - Submit the review with event `REQUEST_CHANGES`. The review body lists the blocking findings and the `summary`.
    - Set `latestVerdict` to `CHANGES_REQUESTED` and keep `Status` as `CURRENT`.
 2. If `verdict` is `APPROVED`, and the manual approval gate passed, submit the review with event `APPROVE`. Include any `MINOR` findings and `QUESTION` items as comments.
-   - Set `prApproved` to `true` only after the `APPROVE` review is submitted successfully.
+   - Read the pull request state before posting.
+   - If the pull request is already merged, set `prApproved` to `true` and treat it as approved. Do not require or attempt to submit a formal `APPROVE` review.
+   - If the pull request is not merged, submit the review with event `APPROVE`; set `prApproved` to `true` only after the `APPROVE` review is submitted successfully.
    - Set `userApprovedFinalReview` to `true` only after the user's final approval is recorded.
    - Set `Status` to `COMPLETED` only when both flags are `true`.
 3. Record the review URL in the round file as `reviewUrl` and in `reviewUrls` of `code-review.json` only when GitHub returns a URL. Otherwise leave `reviewUrl` as `null`.
-4. If posting fails, keep `prApproved` as `false`, keep `Status` as `CURRENT`, record the error in `summary`, and return the `posting-failure` gate to the orchestrator. Do not treat a failed post as a completed review, even if the user chooses to continue. Record the open question in `pendingDecision`, and keep `Status` as `CURRENT` until the answer is moved to `decision`.
+4. If posting fails, first verify whether the pull request is merged. If it is merged, set `prApproved` to `true`, clear the posting question, and do not treat the failed posting attempt as a blocker. Otherwise keep `prApproved` as `false`, keep `Status` as `CURRENT`, record the error in `summary`, and return the `posting-failure` gate to the orchestrator. Record the open question in `pendingDecision`, and keep `Status` as `CURRENT` until the answer is moved to `decision`.
 
 Post each finding once. Before posting, check existing review threads and skip any finding that was already raised on the same file and line with the same `findingId` or description.
 
