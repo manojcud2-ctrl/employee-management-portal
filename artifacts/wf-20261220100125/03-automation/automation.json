@@ -1,7 +1,7 @@
 {
   "storyId": "EMP-4",
   "workflowId": "wf-20261220100125",
-  "Status": "CURRENT",
+  "Status": "COMPLETED",
   "title": "Introduce a Add Employee button in the dashboard",
   "branchName": "automation/EMP-4-20261220102745",
   "pullRequestUrl": null,
@@ -22,7 +22,7 @@
   ],
   "nonAutomatedTestCases": [],
   "blockedTestCases": [],
-  "summary": "Implemented the approved Playwright automation for the single eligible EMP-4 test case. Static validation and delivery remain in progress.",
+  "summary": "Implemented and validated the approved Playwright automation for the single eligible EMP-4 test case. Playwright test discovery and artifact guardrails passed; no tests were executed. Commit 13cc2a16a000407e5ac69c603edd4e131f8ad064 was pushed on branch automation/EMP-4-20261220102745. PR creation was not available in the exposed GitHub toolset and the GitHub CLI is unavailable; the pull-request-creation gate (PROVIDE_PR_URL or SKIP) is needed at code review.",
   "pendingDecision": [],
   "decision": [
     {
