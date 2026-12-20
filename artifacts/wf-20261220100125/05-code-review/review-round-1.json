@@ -1,0 +1,64 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261220100125",
+  "round": 1,
+  "title": "Introduce a Add Employee button in the dashboard",
+  "branchName": "automation/EMP-4-20261220102745",
+  "pullRequestUrl": null,
+  "reviewedCommitSha": "2720355209ef5d2b9627478639923fc9264fee81",
+  "previousRoundFile": null,
+  "resolvedFindings": [],
+  "verdict": "CHANGES_REQUESTED",
+  "reviewUrl": null,
+  "reviewedFiles": [
+    "artifacts/wf-20261220100125/03-automation/automation.json",
+    "tests/e2e/pages/DashboardPage.ts",
+    "tests/e2e/portal.spec.ts"
+  ],
+  "staticChecks": [
+    {
+      "command": "npx.cmd tsc --noEmit",
+      "result": "NOT_RUN",
+      "reason": "No tsconfig.json exists in the repository."
+    },
+    {
+      "command": "npm run lint",
+      "result": "NOT_RUN",
+      "reason": "No lint script is defined in package.json."
+    }
+  ],
+  "findings": [
+    {
+      "findingId": "R1-F001",
+      "severity": "MAJOR",
+      "file": "artifacts/wf-20261220100125/03-automation/automation.json",
+      "line": 1,
+      "category": "Scope",
+      "description": "The workflow automation artifact is included in the pull request diff even though an existing unresolved review explicitly says it should not be pushed. This adds workflow state to the product branch and is outside the automation script scope.",
+      "recommendation": "Remove artifacts/wf-20261220100125/03-automation/automation.json from the pull request while retaining it in the workflow artifact store."
+    },
+    {
+      "findingId": "R1-F002",
+      "severity": "QUESTION",
+      "file": "tests/e2e/portal.spec.ts",
+      "line": 54,
+      "category": "Traceability",
+      "description": "An existing unresolved review asks to remove the scenarioId annotation, but the project's review standard requires workflowId, storyId, scenarioId, and testCaseId annotations on every automated test.",
+      "recommendation": "Clarify or resolve the review thread in favor of retaining scenarioId so the test remains traceable to the approved scenario."
+    }
+  ],
+  "summary": "CHANGES_REQUESTED: remove the workflow automation artifact from the pull request. Clarification is also needed for an existing request that conflicts with the required scenarioId traceability annotation.",
+  "executionRoundFile": "execution-round-1.json",
+  "pendingDecision": [
+    {
+      "gate": "posting-failure",
+      "question": "The code review could not be posted because no GitHub pull request review write tool is available in this run. How should the workflow proceed?",
+      "options": [
+        "RETRY",
+        "CONTINUE_WITHOUT_POSTING"
+      ],
+      "details": "The matching open pull request was discovered at https://github.com/manojcud2-ctrl/employee-management-portal/pull/11, so pull request creation is not needed. The round was saved with CHANGES_REQUESTED."
+    }
+  ],
+  "decision": []
+}

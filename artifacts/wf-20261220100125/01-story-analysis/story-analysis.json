@@ -1,0 +1,42 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261220100125",
+  "Status": "COMPLETED",
+  "title": "Introduce a Add Employee button in the dashboard",
+  "businessObjective": "Make an Add Employee button available on the dashboard.",
+  "requirements": [
+    "The dashboard page includes a button named “Add Employee“.",
+    "The Add Employee button appears in the top right region of the dashboard.",
+    "Validating the button's click behavior is out of scope for this story."
+  ],
+  "gaps": [],
+  "assumptions": [],
+  "summary": "The button label and top right dashboard position are specified, and click behavior is explicitly out of scope. No documented business rule applies to this UI-only change. The analysis is ready for approval.",
+  "pendingDecision": [],
+  "decision": [
+    {
+      "gate": "story-clarifications",
+      "question": "Is a specific position or presentation required for the button on the dashboard, or is any position and presentation on the dashboard acceptable?",
+      "answer": "A specific position or presentation is required (please specify)",
+      "answeredAt": "2026-12-20T10:05:09.909Z"
+    },
+    {
+      "gate": "story-clarifications",
+      "question": "Please give the required position/presentation of the Add Employee button on the dashboard.",
+      "answer": "Top right region",
+      "answeredAt": "2026-12-20T15:35:51.471+05:30"
+    },
+    {
+      "gate": "story-analysis-approval",
+      "question": "Do you approve this story analysis?",
+      "answer": "Approve",
+      "answeredAt": "2026-12-20T10:08:03.970Z"
+    },
+    {
+      "gate": "additional-info",
+      "question": "Is there any additional information the analysis should take into account?",
+      "answer": "NONE",
+      "answeredAt": "2026-12-20T10:09:03.119Z"
+    }
+  ]
+}

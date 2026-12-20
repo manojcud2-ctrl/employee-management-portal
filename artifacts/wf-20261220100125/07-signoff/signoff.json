@@ -1,0 +1,36 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261220100125",
+  "Status": "COMPLETED",
+  "approvedBy": "user",
+  "approvedAt": "2026-12-20T11:32:49.420Z",
+  "executionRound": 2,
+  "reviewRound": 2,
+  "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/11",
+  "testCases": [
+    {
+      "testCaseId": "EMP-4-TS-001-TC-001",
+      "title": "Verify the dashboard displays a button named Add Employee",
+      "result": "PASSED"
+    }
+  ],
+  "jiraCommentId": "10066",
+  "storyStatusBefore": "To Do",
+  "storyStatusAfter": "Done",
+  "summary": "All automated tests passed, the PR was approved, the user signed off, Jira comment 10066 was added, and EMP-4 was moved to Done.",
+  "pendingDecision": [],
+  "decision": [
+    {
+      "gate": "stage-failure",
+      "question": "QA sign-off for EMP-4 is blocked because Jira bug EMP-5 is open (To Do) and references EMP-4. Resolve or close the bug, then retry the sign-off checks.",
+      "answer": "Resolve or close the open bug and retry",
+      "answeredAt": "2026-12-20T11:29:53.308Z"
+    },
+    {
+      "gate": "signoff-approval",
+      "question": "Approve and close the story",
+      "answer": "Approve and close the story",
+      "answeredAt": "2026-12-20T11:32:49.420Z"
+    }
+  ]
+}

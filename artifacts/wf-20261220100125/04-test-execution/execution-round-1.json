@@ -1,0 +1,38 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261220100125",
+  "executionRound": 1,
+  "scope": "STORY",
+  "branchName": "automation/EMP-4-20261220102745",
+  "testedCommitSha": "2720355209ef5d2b9627478639923fc9264fee81",
+  "pullRequestUrl": null,
+  "specFiles": [
+    "tests/e2e/portal.spec.ts"
+  ],
+  "command": "npx.cmd playwright test tests/e2e/portal.spec.ts:48 --reporter=list,json",
+  "reportPath": "artifacts/wf-20261220100125/04-test-execution/playwright-results-1.json",
+  "Status": "COMPLETED",
+  "totals": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "notRun": 0
+  },
+  "results": [
+    {
+      "testCaseId": "EMP-4-TS-001-TC-001",
+      "scenarioId": "EMP-4-TS-001",
+      "title": "Verify the dashboard displays a button named Add Employee",
+      "outcome": "PASSED",
+      "classification": null,
+      "bugKey": null,
+      "bugUrl": null,
+      "errorExcerpt": null
+    }
+  ],
+  "faultyTests": [],
+  "blockers": [],
+  "pendingDecision": [],
+  "decision": []
+}

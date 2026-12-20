@@ -1,0 +1,219 @@
+{
+  "workflowId": "wf-20261220100125",
+  "storyId": "EMP-4",
+  "createdAt": "2026-12-20T10:04:02.242Z",
+  "updatedAt": "2026-12-20T11:37:38.508Z",
+  "paused": false,
+  "pausedAt": null,
+  "pauseReason": null,
+  "currentStage": 6,
+  "executionRound": 2,
+  "reviewRound": 2,
+  "gate": null,
+  "pendingDecision": [],
+  "history": [
+    {
+      "stage": "Story Analyst",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T10:11:52.841Z"
+    },
+    {
+      "stage": "Test Designer",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T10:19:08.463Z"
+    },
+    {
+      "stage": "Test Automator",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T10:29:19.614Z"
+    },
+    {
+      "stage": "Test Execution",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T10:33:18.289Z",
+      "note": "round 1"
+    },
+    {
+      "stage": "Test Execution",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T10:49:15.633Z",
+      "note": "round 2"
+    },
+    {
+      "stage": "Code Review",
+      "status": "CHANGES_REQUESTED",
+      "timestamp": "2026-12-20T10:36:18.248Z",
+      "note": "round 1"
+    },
+    {
+      "stage": "Code Review",
+      "status": "APPROVED",
+      "timestamp": "2026-12-20T10:51:44.238Z",
+      "note": "round 2"
+    },
+    {
+      "stage": "Code Review",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T11:20:06.059Z",
+      "note": "final"
+    },
+    {
+      "stage": "Revision",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T10:47:17.309Z",
+      "note": "round 1"
+    },
+    {
+      "stage": "QA Signoff",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-20T11:35:31.188Z"
+    },
+    {
+      "stage": "Story Analyst",
+      "status": "GATE_ANSWERED",
+      "name": "story-clarifications-1",
+      "answer": "A specific position or presentation is required (please specify)",
+      "timestamp": "2026-12-20T10:05:09.909Z"
+    },
+    {
+      "stage": "Story Analyst",
+      "status": "GATE_ANSWERED",
+      "name": "story-analysis-approval-1",
+      "answer": "Approve",
+      "timestamp": "2026-12-20T10:08:03.970Z"
+    },
+    {
+      "stage": "Story Analyst",
+      "status": "GATE_ANSWERED",
+      "name": "additional-info-1",
+      "answer": "NONE",
+      "timestamp": "2026-12-20T10:09:03.119Z"
+    },
+    {
+      "stage": "Story Analyst",
+      "status": "GATE_ANSWERED",
+      "name": "story-analysis-approval-1",
+      "answer": "Approve",
+      "timestamp": "2026-12-20T10:09:49.738Z"
+    },
+    {
+      "stage": "Test Designer",
+      "status": "GATE_ANSWERED",
+      "name": "test-design-approval-1",
+      "answer": "Request changes",
+      "timestamp": "2026-12-20T10:17:00.805Z"
+    },
+    {
+      "stage": "Test Designer",
+      "status": "GATE_ANSWERED",
+      "name": "gap-approval-1",
+      "answer": "Approved",
+      "timestamp": "2026-12-20T10:18:15.785Z"
+    },
+    {
+      "stage": "Test Designer",
+      "status": "GATE_ANSWERED",
+      "name": "additional-info-2",
+      "answer": "NONE",
+      "timestamp": "2026-12-20T10:18:30.979Z"
+    },
+    {
+      "stage": "Test Designer",
+      "status": "GATE_ANSWERED",
+      "name": "guardrail-review-1",
+      "answer": "Stop and pause the workflow",
+      "timestamp": "2026-12-20T10:22:47.185Z"
+    },
+    {
+      "stage": "Test Automator",
+      "status": "GATE_ANSWERED",
+      "name": "automation-plan-approval-1",
+      "answer": "Approve",
+      "timestamp": "2026-12-20T10:27:00.619Z"
+    },
+    {
+      "stage": "Test Automator",
+      "status": "GATE_ANSWERED",
+      "name": "revision-plan-approval-1",
+      "answer": "APPROVE",
+      "timestamp": "2026-12-20T10:45:15.911Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "review-approval-1",
+      "answer": "Approve",
+      "timestamp": "2026-12-20T10:52:49.149Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "posting-failure-1",
+      "answer": "PR Approved through comments. So consider it as approved",
+      "timestamp": "2026-12-20T11:03:10.144Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "posting-failure-1",
+      "answer": "RETRY",
+      "timestamp": "2026-12-20T11:08:08.253Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "guardrail-review-approval-conflict",
+      "answer": "prApproved is true now...kindly proceed",
+      "timestamp": "2026-12-20T11:09:30.417Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "guardrail-review-retry-blocked",
+      "answer": "Retry the workflow",
+      "timestamp": "2026-12-20T11:11:46.521Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "guardrail-review-retry-still-blocked",
+      "answer": "Review summary restored to CURRENT; retry verification",
+      "timestamp": "2026-12-20T11:12:48.358Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "guardrail-review-restore-unverified",
+      "answer": "Resume workflow",
+      "timestamp": "2026-12-20T11:18:50.917Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "guardrail-review-platform-approval",
+      "answer": "you cant approve a merged PR in the github",
+      "timestamp": "2026-12-20T11:22:32.893Z"
+    },
+    {
+      "stage": "Code Review",
+      "status": "GATE_ANSWERED",
+      "name": "guardrail-review-merged-no-approval",
+      "answer": "Pause the workflow",
+      "timestamp": "2026-12-20T11:23:03.587Z"
+    },
+    {
+      "stage": "QA Signoff",
+      "status": "GATE_ANSWERED",
+      "name": "stage-failure-1",
+      "answer": "Resolve or close the open bug and retry",
+      "timestamp": "2026-12-20T11:29:53.308Z"
+    },
+    {
+      "stage": "QA Signoff",
+      "status": "GATE_ANSWERED",
+      "name": "signoff-approval-1",
+      "answer": "Approve and close the story",
+      "timestamp": "2026-12-20T11:32:49.420Z"
+    }
+  ]
+}

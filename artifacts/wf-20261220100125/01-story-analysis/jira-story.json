@@ -1,0 +1,7 @@
+{
+  "jiraStory": {
+    "title": "Introduce a Add Employee button in the dashboard",
+    "description": "AC:\n\n1. Add a button named “Add Employee“ in the dashboard page\n\nOut of scope:\n\nThis story is just for adding that button. No need to validate click the button etc.",
+    "acceptanceCriteria": ""
+  }
+}

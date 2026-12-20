@@ -1,0 +1,41 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261220100125",
+  "source": "CODE_REVIEW",
+  "sourceRound": 1,
+  "sourceFile": "artifacts/wf-20261220100125/05-code-review/review-round-1.json",
+  "Status": "COMPLETED",
+  "branchName": "automation/EMP-4-20261220102745",
+  "commitSha": "dd510a09b34ff501c74e6ab4a10c3593c9ae4cad",
+  "addressedFindings": [
+    {
+      "findingId": "R1-F001",
+      "action": "FIXED",
+      "commitSha": "dd510a09b34ff501c74e6ab4a10c3593c9ae4cad",
+      "note": "Untracked the workflow automation artifact from the story branch while retaining it locally."
+    }
+  ],
+  "notAddressedFindings": [
+    {
+      "findingId": "R1-F002",
+      "reason": "No code change was made because the scenarioId annotation is required for Playwright traceability. Review posting and thread resolution were intentionally not performed."
+    }
+  ],
+  "threadsResolved": [],
+  "staticChecks": [
+    {
+      "command": "npx.cmd playwright test --list",
+      "result": "PASSED"
+    }
+  ],
+  "summary": "R1-F001 was fixed by removing the workflow automation artifact from the PR diff while retaining the local file. R1-F002 required no code change; scenarioId traceability remains intact. The revision was statically validated and pushed. No Playwright test was executed and no reviews or thread updates were posted. PR: https://github.com/manojcud2-ctrl/employee-management-portal/pull/11.",
+  "pendingDecision": [],
+  "decision": [
+    {
+      "gate": "revision-plan-approval",
+      "name": "revision-plan-approval-1",
+      "answer": "APPROVE",
+      "answeredAt": "2026-12-20T10:45:15.911Z"
+    }
+  ]
+}

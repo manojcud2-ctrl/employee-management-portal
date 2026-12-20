@@ -1,0 +1,73 @@
+{
+  "storyId": "EMP-4",
+  "workflowId": "wf-20261220100125",
+  "Status": "COMPLETED",
+  "title": "Introduce a Add Employee button in the dashboard",
+  "scenarios": [
+    {
+      "scenarioId": "EMP-4-TS-001",
+      "title": "Verify the Add Employee button is present on the dashboard",
+      "description": "Verify the dashboard page includes a button named \"Add Employee\".",
+      "coveredRequirements": [
+        "The dashboard page includes a button named “Add Employee“."
+      ],
+      "testCases": [
+        {
+          "testCaseId": "EMP-4-TS-001-TC-001",
+          "title": "Verify the dashboard displays a button named Add Employee",
+          "testType": "POSITIVE",
+          "preconditions": [
+            "The application is running and the dashboard page is available."
+          ],
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "Open the dashboard page.",
+              "expectedResult": "The dashboard page is displayed."
+            },
+            {
+              "stepNumber": 2,
+              "action": "Look for a button on the dashboard page.",
+              "expectedResult": "A button named \"Add Employee\" is visible on the dashboard page."
+            }
+          ],
+          "coveredRequirements": [
+            "The dashboard page includes a button named “Add Employee“."
+          ],
+          "automationEligible": true
+        }
+      ]
+    }
+  ],
+  "coverageGaps": [
+   
+],
+  "summary": "Approved detailed test design is stored in this artifact: only EMP-4-TS-001 with test case EMP-4-TS-001-TC-001 (button label present) is retained; all other cases (EMP-4-TS-002 and its case EMP-4-TS-002-TC-001) were excluded per the user. The resulting top right position coverage gap was approved. Click behavior is out of scope per the story and is not a gap.",
+  "pendingDecision": [],
+  "decision": [
+    {
+      "gate": "test-design-approval",
+      "question": "Approve the complete detailed test design as shown, or request changes?",
+      "answer": "Request changes",
+      "answeredAt": "2026-12-20T10:17:00.805Z"
+    },
+    {
+      "gate": "test-design-approval",
+      "question": "What changes should the Test Designer make?",
+      "answer": "Approved for EMP-4-TS-001-TC-001 other cases can be ignored",
+      "answeredAt": "2026-12-20T10:17:00.805Z"
+    },
+    {
+      "gate": "gap-approval",
+      "question": "Approve this coverage gap: \"The Add Employee button appears in the top right region of the dashboard.\" will not be covered by any test case?",
+      "answer": "Approved",
+      "answeredAt": "2026-12-20T10:18:15.785Z"
+    },
+    {
+      "gate": "additional-info",
+      "question": "Is there any additional information the test design should take into account?",
+      "answer": "NONE",
+      "answeredAt": "2026-12-20T10:18:30.979Z"
+    }
+  ]
+}

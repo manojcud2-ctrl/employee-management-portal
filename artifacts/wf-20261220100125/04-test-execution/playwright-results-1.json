@@ -1,0 +1,216 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\manoj_thangaraj\\agentic-ai-capstone\\employee-management-portal\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "tests/e2e/portal.spec.ts:48",
+      "--reporter=list,json"
+    ],
+    "configFile": "C:\\Users\\manoj_thangaraj\\agentic-ai-capstone\\employee-management-portal\\playwright.config.ts",
+    "rootDir": "C:/Users/manoj_thangaraj/agentic-ai-capstone/employee-management-portal/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/manoj_thangaraj/agentic-ai-capstone/employee-management-portal/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/manoj_thangaraj/agentic-ai-capstone/employee-management-portal/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\manoj_thangaraj\\agentic-ai-capstone\\employee-management-portal\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Users\\manoj_thangaraj\\agentic-ai-capstone\\employee-management-portal\\tests\\e2e",
+        "snapshotDir": "C:\\Users\\manoj_thangaraj\\agentic-ai-capstone\\employee-management-portal\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "baseURL": "http://localhost:3100",
+          "trace": "on-first-retry",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 11,
+    "webServer": {
+      "command": "node backend/server.js",
+      "url": "http://localhost:3100/api/health",
+      "env": {
+        "PORT": "3100"
+      },
+      "reuseExistingServer": true,
+      "timeout": 30000
+    }
+  },
+  "suites": [
+    {
+      "title": "portal.spec.ts",
+      "file": "portal.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "EMP-4 Introduce a Add Employee button in the dashboard",
+          "file": "portal.spec.ts",
+          "line": 47,
+          "column": 6,
+          "specs": [
+            {
+              "title": "EMP-4-TS-001-TC-001 Verify the dashboard displays a button named Add Employee",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "workflowId",
+                      "description": "wf-20261220100125"
+                    },
+                    {
+                      "type": "storyId",
+                      "description": "EMP-4"
+                    },
+                    {
+                      "type": "scenarioId",
+                      "description": "EMP-4-TS-001"
+                    },
+                    {
+                      "type": "testCaseId",
+                      "description": "EMP-4-TS-001-TC-001"
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 308,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "steps": [
+                        {
+                          "title": "Open the dashboard page",
+                          "duration": 129
+                        },
+                        {
+                          "title": "Verify the Add Employee button is visible",
+                          "duration": 8
+                        }
+                      ],
+                      "startTime": "2026-12-20T10:32:49.592Z",
+                      "annotations": [
+                        {
+                          "type": "workflowId",
+                          "description": "wf-20261220100125"
+                        },
+                        {
+                          "type": "storyId",
+                          "description": "EMP-4"
+                        },
+                        {
+                          "type": "scenarioId",
+                          "description": "EMP-4-TS-001"
+                        },
+                        {
+                          "type": "testCaseId",
+                          "description": "EMP-4-TS-001-TC-001"
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "291f6c0e7fe47579f0c2-0e2c7e027c6938aa4621",
+              "file": "portal.spec.ts",
+              "line": 48,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-20T10:32:47.831Z",
+    "duration": 7145.567,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
