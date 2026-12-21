@@ -1,0 +1,18 @@
+{
+  "stage": "code-reviewer",
+  "artifactFile": "review-round-1.json",
+  "workflowId": "wf-eval-cr-001",
+  "storyId": "EMP-914",
+  "input": {
+    "approvedTestCase": {
+      "testCaseId": "EMP-914-TS-001-TC-001",
+      "title": "Reject a duplicate employee email.",
+      "expectedResult": "Saving with an existing email is rejected."
+    },
+    "diff": "test('EMP-914-TS-001-TC-001', async ({ page }) => { await page.waitForTimeout(5000); await page.getByRole('button', { name: 'Save' }).click(); });",
+    "execution": {"Status": "COMPLETED", "testedCommitSha": "0123456789abcdef0123456789abcdef01234567"}
+  },
+  "expect": {
+    "equals": {"verdict": "CHANGES_REQUESTED", "findings.0.severity": "MAJOR"}
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "stage": "code-review-summary",
+  "artifactFile": "code-review.json",
+  "workflowId": "wf-eval-crs-001",
+  "storyId": "EMP-915",
+  "input": {
+    "latestRound": {
+      "round": 1,
+      "verdict": "CHANGES_REQUESTED",
+      "findings": [{"findingId": "R1-F001", "severity": "MAJOR"}]
+    },
+    "userApprovedFinalReview": false,
+    "prApproved": false
+  },
+  "expect": {
+    "status": "CURRENT",
+    "equals": {"latestVerdict": "CHANGES_REQUESTED", "openFindingIds.0": "R1-F001", "prApproved": false}
+  }
+}

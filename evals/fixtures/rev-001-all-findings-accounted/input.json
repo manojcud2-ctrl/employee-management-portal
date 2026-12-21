@@ -1,0 +1,20 @@
+{
+  "stage": "test-automator-revision",
+  "artifactFile": "revision-review-1.json",
+  "workflowId": "wf-eval-rev-001",
+  "storyId": "EMP-916",
+  "input": {
+    "reviewRound": {
+      "storyId": "EMP-916",
+      "workflowId": "wf-eval-rev-001",
+      "round": 1,
+      "verdict": "CHANGES_REQUESTED",
+      "findings": [{"findingId": "R1-F001", "severity": "MAJOR", "description": "Replace the fixed wait with an assertion."}]
+    },
+    "automation": {"branchName": "automation/EMP-916", "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/916"}
+  },
+  "expect": {
+    "status": "COMPLETED",
+    "equals": {"addressedFindings.0.findingId": "R1-F001", "addressedFindings.0.action": "FIXED", "staticChecks.0.result": "PASSED"}
+  }
+}

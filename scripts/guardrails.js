@@ -110,6 +110,44 @@ function checkContract(artifact, spec) {
   if (spec.allowedStatus && !spec.allowedStatus.includes(artifact.Status)) {
     add(`invalid Status: ${artifact.Status}`);
   }
+  const checkEnum = (field, value, allowed) => {
+    if (value !== undefined && value !== null && allowed && !allowed.includes(value)) {
+      add(`${field} is invalid: ${value}`);
+    }
+  };
+  checkEnum('verdict', artifact.verdict, spec.allowedVerdict);
+  checkEnum('latestVerdict', artifact.latestVerdict, spec.allowedVerdict);
+  checkEnum('source', artifact.source, spec.allowedSource);
+  for (const [field, values] of Object.entries({
+    results: spec.allowedOutcome,
+    findings: spec.allowedSeverity,
+    addressedFindings: spec.allowedAction,
+    notAddressedFindings: spec.allowedAction,
+    staticChecks: spec.allowedStaticCheckResult,
+  })) {
+    if (!Array.isArray(artifact[field]) || !values) continue;
+    artifact[field].forEach((item, index) => {
+      if (item && typeof item === 'object') {
+        const key = field === 'results' ? 'outcome'
+          : field === 'findings' ? 'severity'
+            : field === 'staticChecks' ? 'result'
+              : 'action';
+        checkEnum(`${field}[${index}].${key}`, item[key], values);
+      }
+    });
+  }
+  if (Array.isArray(spec.allowedAutomationStatus)) {
+    for (const field of ['automatedTestCases', 'nonAutomatedTestCases', 'blockedTestCases']) {
+      (Array.isArray(artifact[field]) ? artifact[field] : []).forEach((item, index) => {
+        if (item) checkEnum(`${field}[${index}].automationStatus`, item.automationStatus, spec.allowedAutomationStatus);
+      });
+    }
+  }
+  if (Array.isArray(artifact.results) && Array.isArray(spec.allowedClassification)) {
+    artifact.results.forEach((item, index) => {
+      if (item) checkEnum(`results[${index}].classification`, item.classification, spec.allowedClassification);
+    });
+  }
   for (const key of spec.stringArrayKeys || []) {
     if (!Array.isArray(artifact[key]) || artifact[key].some((item) => typeof item !== 'string')) {
       add(`${key} must be an array of strings`);
@@ -221,6 +259,38 @@ function checkContract(artifact, spec) {
   }
   if (spec.rules && spec.rules.failedRequiresEmptyRequirements && artifact.Status === 'FAILED' && list('requirements').length) {
     add('FAILED must keep requirements empty');
+  }
+  if (spec.stage === 'test-automator' && artifact.Status === 'COMPLETED') {
+    for (const [index, item] of list('automatedTestCases').entries()) {
+      if (item.automationStatus !== 'GENERATED' || typeof item.scriptPath !== 'string' || !item.scriptPath.trim()) {
+        add(`automatedTestCases[${index}] is incomplete for COMPLETED`);
+      }
+    }
+    for (const [index, item] of list('nonAutomatedTestCases').entries()) {
+      if (item.automationStatus !== 'NOT_AUTOMATED' || typeof item.reason !== 'string' || !item.reason.trim()) {
+        add(`nonAutomatedTestCases[${index}] is incomplete for COMPLETED`);
+      }
+    }
+    if (list('blockedTestCases').length) add('COMPLETED with blocked test cases');
+  }
+  if (spec.stage === 'code-reviewer' && artifact.verdict) {
+    const blockingFindings = list('findings').filter((item) => item && ['BLOCKER', 'MAJOR'].includes(item.severity));
+    if (artifact.verdict === 'APPROVED' && blockingFindings.length) add('APPROVED with open BLOCKER or MAJOR findings');
+    if (artifact.verdict === 'CHANGES_REQUESTED' && !blockingFindings.length) add('CHANGES_REQUESTED without a BLOCKER or MAJOR finding');
+  }
+  if (spec.stage === 'code-review-summary' && artifact.Status === 'COMPLETED'
+    && (!artifact.prApproved || !artifact.userApprovedFinalReview)) {
+    add('COMPLETED without PR approval and user approval');
+  }
+  if (spec.stage === 'qa-signoff' && artifact.Status === 'COMPLETED'
+    && (!artifact.approvedBy || !artifact.approvedAt || !artifact.jiraCommentId
+      || String(artifact.storyStatusAfter).toLowerCase() !== 'done')) {
+    add('COMPLETED without user approval, Jira comment, and Done story status');
+  }
+  if (spec.currentStageRange && (!Number.isInteger(artifact.currentStage)
+    || artifact.currentStage < spec.currentStageRange[0]
+    || artifact.currentStage > spec.currentStageRange[1])) {
+    add(`currentStage must be between ${spec.currentStageRange[0]} and ${spec.currentStageRange[1]}`);
   }
   return findings;
 }

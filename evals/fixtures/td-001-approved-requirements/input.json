@@ -1,0 +1,27 @@
+{
+  "stage": "test-designer",
+  "artifactFile": "test-design.json",
+  "workflowId": "wf-eval-td-001",
+  "storyId": "EMP-911",
+  "input": {
+    "storyAnalysis": {
+      "storyId": "EMP-911",
+      "workflowId": "wf-eval-td-001",
+      "Status": "COMPLETED",
+      "title": "Create an employee",
+      "businessObjective": "Allow HR to create an employee record.",
+      "requirements": [
+        "An administrator can open the Create Employee form.",
+        "Saving with a blank name shows a required-field error.",
+        "Saving with an email already in use is rejected."
+      ],
+      "gaps": [],
+      "assumptions": [],
+      "summary": "The approved story is ready for test design."
+    }
+  },
+  "expect": {
+    "status": "CURRENT",
+    "testCaseIds": ["EMP-911-TS-001-TC-001", "EMP-911-TS-002-TC-001"]
+  }
+}

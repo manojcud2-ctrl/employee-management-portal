@@ -1,4 +1,6 @@
 {
+  "stage": "story-analyst",
+  "artifactFile": "story-analysis.json",
   "workflowId": "wf-eval-sa-003",
   "storyId": "EMP-903",
   "jiraStory": null,

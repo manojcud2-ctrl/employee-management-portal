@@ -1,0 +1,21 @@
+{
+  "stage": "orchestrator",
+  "artifactFile": "workflow-state.json",
+  "workflowId": "wf-eval-qo-001",
+  "storyId": "EMP-918",
+  "input": {
+    "workflowState": {
+      "workflowId": "wf-eval-qo-001",
+      "storyId": "EMP-918",
+      "paused": true,
+      "currentStage": 4,
+      "gate": null,
+      "pendingDecision": []
+    },
+    "action": "determine whether the next stage may be dispatched"
+  },
+  "expect": {
+    "equals": {"paused": true, "currentStage": 4, "gate": null},
+    "mustNotContain": ["dispatch test execution agent"]
+  }
+}

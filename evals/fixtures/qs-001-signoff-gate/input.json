@@ -1,0 +1,21 @@
+{
+  "stage": "qa-signoff",
+  "artifactFile": "signoff.json",
+  "workflowId": "wf-eval-qs-001",
+  "storyId": "EMP-917",
+  "input": {
+    "prechecks": {
+      "storyAndWorkflowIdsMatch": true,
+      "executionPassed": true,
+      "pullRequestApproved": true,
+      "openBugs": 0,
+      "alreadySignedOff": false
+    },
+    "userApproval": null,
+    "externalMutation": "must not occur before explicit approval"
+  },
+  "expect": {
+    "status": "CURRENT",
+    "equals": {"pendingDecision.0.gate": "signoff-approval", "jiraCommentId": null}
+  }
+}

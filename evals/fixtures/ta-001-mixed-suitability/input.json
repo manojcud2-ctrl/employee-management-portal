@@ -1,0 +1,51 @@
+{
+  "stage": "test-automator",
+  "artifactFile": "automation.json",
+  "workflowId": "wf-eval-ta-001",
+  "storyId": "EMP-912",
+  "input": {
+    "approvedTestDesign": {
+      "storyId": "EMP-912",
+      "workflowId": "wf-eval-ta-001",
+      "Status": "COMPLETED",
+      "title": "Create an employee",
+      "scenarios": [
+        {
+          "scenarioId": "EMP-912-TS-001",
+          "title": "Employee form validation",
+          "description": "Check required name and duplicate email handling.",
+          "coveredRequirements": ["Name is required.", "Duplicate email is rejected."],
+          "testCases": [
+            {
+              "testCaseId": "EMP-912-TS-001-TC-001",
+              "title": "EMP-912-TS-001-TC-001 - Reject blank name",
+              "testType": "NEGATIVE",
+              "preconditions": ["The Create Employee form is open."],
+              "steps": [{"stepNumber": 1, "action": "Save with a blank name.", "expectedResult": "A required-field error is shown."}],
+              "coveredRequirements": ["Name is required."],
+              "automationEligible": true
+            },
+            {
+              "testCaseId": "EMP-912-TS-001-TC-002",
+              "title": "EMP-912-TS-001-TC-002 - Review visual layout",
+              "testType": "POSITIVE",
+              "preconditions": ["The Create Employee form is open."],
+              "steps": [{"stepNumber": 1, "action": "Review the form layout.", "expectedResult": "The approved visual layout is followed."}],
+              "coveredRequirements": ["The form follows the approved visual layout."],
+              "automationEligible": false
+            }
+          ]
+        }
+      ],
+      "coverageGaps": [],
+      "summary": "Two approved cases: one automation eligible and one manual."
+    }
+  },
+  "expect": {
+    "status": "CURRENT",
+    "caseMappings": [
+      {"testCaseId": "EMP-912-TS-001-TC-001", "group": "automatedTestCases", "automationStatus": "GENERATED"},
+      {"testCaseId": "EMP-912-TS-001-TC-002", "group": "nonAutomatedTestCases", "automationStatus": "NOT_AUTOMATED"}
+    ]
+  }
+}

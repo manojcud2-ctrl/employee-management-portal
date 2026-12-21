@@ -248,3 +248,35 @@ test('execution success requires exactly the automated cases and matching branch
   assert.equal(executionPassed({ ...execution, results: [execution.results[0], execution.results[0]] }, automation), false);
   assert.equal(executionPassed(execution, { ...automation, automatedTestCases: [{ testCaseId: 'TC-003' }] }), false);
 });
+
+test('stage contracts validate nested workflow enums', () => {
+  const executionSpec = contractFor('artifacts/wf-1/04-test-execution/execution-round-1.json');
+  const artifact = {
+    ...executionSpec.example,
+    results: [{ testCaseId: 'TC-001', outcome: 'MAYBE', classification: 'GUESSED' }],
+  };
+  const findings = checkContract(artifact, executionSpec).map((finding) => finding.match);
+  assert.ok(findings.some((message) => message.includes('results[0].outcome is invalid')));
+  assert.ok(findings.some((message) => message.includes('results[0].classification is invalid')));
+});
+
+test('code review contract rejects a blocking finding paired with APPROVED', () => {
+  const reviewSpec = contractFor('artifacts/wf-1/05-code-review/review-round-1.json');
+  const findings = checkContract({
+    ...reviewSpec.example,
+    verdict: 'APPROVED',
+    findings: [{ findingId: 'R1-F001', severity: 'BLOCKER' }],
+  }, reviewSpec);
+  assert.ok(findings.some((finding) => finding.match === 'APPROVED with open BLOCKER or MAJOR findings'));
+});
+
+test('signoff contract rejects COMPLETED without explicit approval and a completed Jira update', () => {
+  const signoffSpec = contractFor('artifacts/wf-1/07-signoff/signoff.json');
+  const findings = checkContract({
+    ...signoffSpec.example,
+    Status: 'COMPLETED',
+    jiraCommentId: null,
+    storyStatusAfter: 'In Progress',
+  }, signoffSpec);
+  assert.ok(findings.some((finding) => finding.match === 'COMPLETED without user approval, Jira comment, and Done story status'));
+});

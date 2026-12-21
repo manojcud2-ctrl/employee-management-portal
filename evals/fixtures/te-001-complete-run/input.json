@@ -1,0 +1,31 @@
+{
+  "stage": "test-execution",
+  "artifactFile": "execution-round-1.json",
+  "workflowId": "wf-eval-te-001",
+  "storyId": "EMP-913",
+  "input": {
+    "automation": {
+      "storyId": "EMP-913",
+      "workflowId": "wf-eval-te-001",
+      "Status": "COMPLETED",
+      "branchName": "automation/EMP-913",
+      "pullRequestUrl": "https://github.com/manojcud2-ctrl/employee-management-portal/pull/913",
+      "automatedTestCases": [
+        {"testCaseId": "EMP-913-TS-001-TC-001", "scriptPath": "tests/e2e/employee-create.spec.ts"},
+        {"testCaseId": "EMP-913-TS-001-TC-002", "scriptPath": "tests/e2e/employee-create.spec.ts"}
+      ]
+    },
+    "playwrightResults": {
+      "status": "passed",
+      "tests": [
+        {"testCaseId": "EMP-913-TS-001-TC-001", "outcome": "PASSED"},
+        {"testCaseId": "EMP-913-TS-001-TC-002", "outcome": "PASSED"}
+      ]
+    }
+  },
+  "expect": {
+    "status": "COMPLETED",
+    "testCaseIds": ["EMP-913-TS-001-TC-001", "EMP-913-TS-001-TC-002"],
+    "equals": {"totals.total": 2, "totals.passed": 2, "totals.failed": 0}
+  }
+}
