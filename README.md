@@ -78,37 +78,59 @@ Do not commit `.env` or GitHub credentials.
 
 ## GitHub Copilot tracing with Langfuse
 
-GitHub Copilot agent activity can be exported directly to Langfuse using Copilot's native OpenTelemetry support. This does not instrument the Employee Portal HTTP APIs.
+GitHub Copilot agent activity, including the custom QA agents in `.github/agents`, is exported to Langfuse through Copilot's native OpenTelemetry support. The Employee Portal application itself (`backend/`) has no Langfuse instrumentation; spans such as `dashboard-get-stats` in Langfuse (environment `development`, last seen 2026-11-29) came from an earlier version of the app and are not produced by this code.
 
-Workspace VS Code settings enable Copilot tracing and point it to:
+Langfuse maps the Copilot spans like this:
 
-```text
-https://cloud.langfuse.com/api/public/otel
-```
+| Copilot span | Langfuse observation |
+| --- | --- |
+| `invoke_agent <agent name>` (top-level session and every subagent) | `AGENT` |
+| `chat <model>` (one per LLM request) | `GENERATION` |
+| `execute_tool <tool name>` | `TOOL` |
 
-The OTLP Basic Auth header is configured in Windows user environment variables from `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in the workspace `.env` file. The secret and public keys must never be committed.
+Subagent `invoke_agent` spans are parented to the calling agent's `execute_tool` span, so each custom agent run appears as an `AGENT` with its generations and tools nested under it.
 
-After configuration:
+### Two runtimes, two sets of settings
 
-1. Fully restart VS Code so it receives `OTEL_EXPORTER_OTLP_HEADERS`.
-2. Start a new Copilot Chat or Agent session.
-3. Open the Langfuse project and inspect Traces, Sessions, Generations, and Tool observations.
+VS Code has two Copilot runtimes, and they are configured separately:
 
-Prompt content is disabled by default. To capture prompts, responses, and tool arguments, explicitly set:
+| Runtime | Configuration |
+| --- | --- |
+| Local harness / Copilot Chat extension | `github.copilot.chat.otel.*` settings (set in [.vscode/settings.json](.vscode/settings.json)) |
+| Agent Host sessions and Copilot CLI (where custom agents run) | `COPILOT_OTEL_*` / `OTEL_*` environment variables, or the user-only `chat.agentHost.otel.*` settings |
 
-```text
-github.copilot.chat.otel.captureContent=true
-OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true
-```
+The workspace settings only cover the extension, which exports flat `chat` spans (title summaries, inline completions, embeddings) without an `invoke_agent` parent. Agent runs only show up in Langfuse when the Agent Host or CLI process has the environment variables below. The Agent Host reads its environment at startup, so environment changes need a full VS Code restart (close every window) before the Agent Host is relaunched.
 
-Only enable content capture when storing this data in Langfuse is acceptable.
-
-For Copilot CLI, set:
+Set these Windows user environment variables. Take the keys from `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in the workspace `.env` file, and never commit them:
 
 ```text
 COPILOT_OTEL_ENABLED=true
-OTEL_EXPORTER_OTLP_ENDPOINT=https://cloud.langfuse.com/api/public/otel
-OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <PUBLIC_KEY:SECRET_KEY_BASE64>,x-langfuse-ingestion-version=4
-OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false
 COPILOT_OTEL_EXPORTER_TYPE=otlp-http
+OTEL_EXPORTER_OTLP_ENDPOINT=https://cloud.langfuse.com/api/public/otel
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer <LANGFUSE_SECRET_KEY>,langfuse-project-id=<PROJECT_ID>,x-langfuse-ingestion-version=4
+OTEL_SERVICE_NAME=employee-portal-qa-agents
+OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=development
 ```
+
+`x-langfuse-ingestion-version=4` makes the data appear in real time. A Basic header (`Authorization=Basic <base64 of PUBLIC_KEY:SECRET_KEY>`) also works.
+
+### Verify
+
+1. Fully restart VS Code, then start a new Copilot Agent session or `copilot` CLI session.
+2. In that session, check that the process inherited the configuration: `Get-ChildItem env: | Where-Object Name -like 'OTEL_*'`.
+3. Run a QA workflow stage, then list agent and tool observations (the Langfuse variables come from `.env`):
+
+```powershell
+npx @langfuse/cli api observations list --type AGENT --from-start-time <ISO timestamp> --fields core,basic --json
+npx @langfuse/cli api observations list --type TOOL --from-start-time <ISO timestamp> --fields core,basic --json
+```
+
+   You should see `invoke_agent <agent>` observations, each with `chat <model>` generations and `execute_tool` children sharing its trace ID. Without the restart, only root `chat` generations from `copilot-chat` appear.
+
+### Flushing
+
+The Copilot runtime owns the OpenTelemetry exporter, so there is no application code to flush. Spans are exported in batches; end CLI sessions normally (`/exit`) and let VS Code shut down cleanly instead of killing the process, otherwise the last batch can be lost.
+
+### Content capture
+
+Prompt content is disabled by default. This workspace enables it with `github.copilot.chat.otel.captureContent=true` (extension) and `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` (Agent Host and CLI), so prompts, responses, tool arguments, and tool results are stored in Langfuse. Set both to `false` if storing this data is not acceptable. Do not set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=true`; that variable only accepts `NO_CONTENT`, `SPAN_ONLY`, `EVENT_ONLY`, or `SPAN_AND_EVENT`, and an invalid value disables capture.
